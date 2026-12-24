@@ -109,7 +109,7 @@ public partial class MainWindow : Window
             DefaultExtension = "xlsx",
             FileTypeChoices = [new FilePickerFileType("Excel dosyası") { Patterns = ["*.xlsx"] }],
         });
-        if (file?.TryGetLocalPath() is { } path) Mission.ExportExcel(path);
+        if (file?.TryGetLocalPath() is { } path) await Mission.ExportExcelAsync(path);
     }
 
     async void OpenLogs(object? sender, RoutedEventArgs e)

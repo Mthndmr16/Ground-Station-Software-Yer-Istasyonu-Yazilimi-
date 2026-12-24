@@ -88,4 +88,16 @@ public sealed class LogAndSourceTests : IDisposable
         Assert.Null(await ended.Task.WaitAsync(TimeSpan.FromSeconds(5)));
         Assert.Equal(3, lines.Count);
     }
+
+    [Fact]
+    public async Task Replay_speed_follows_the_clock_rather_than_the_timer()
+    {
+        var ended = new TaskCompletionSource<string?>();
+        // 100 saniyelik kayıt 500× hızda 0,2 saniye sürmeli.
+        using var source = new ReplaySource([.. Enumerable.Range(0, 101).Select(i =>
+            TelemetryTests.Line(i).Replace("*13*5*9*", $"*13*{i / 60}*{i % 60}*"))]) { Speed = 500 };
+        source.Ended += ended.SetResult;
+        source.Start();
+        await ended.Task.WaitAsync(TimeSpan.FromSeconds(1.2));
+    }
 }

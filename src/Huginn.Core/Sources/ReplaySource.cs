@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Huginn.Core.Telemetry;
 
 namespace Huginn.Core.Sources;
@@ -20,16 +21,21 @@ public sealed class ReplaySource(IReadOnlyList<string> lines) : ITelemetrySource
         try
         {
             DateTime? previous = null;
+            var clock = Stopwatch.StartNew();
+            var wait = 0.0;
             foreach (var line in lines)
             {
-                var clock = TelemetryParser.TryParse(line, out var packet, out _) ? packet.SentAt : null;
+                var sentAt = TelemetryParser.TryParse(line, out var packet, out _) ? packet.SentAt : null;
                 // Kayıttaki uzun boşluklar en çok 5 saniye bekletir.
-                var wait = Math.Clamp((clock - previous)?.TotalSeconds ?? (previous is null ? 0 : 1), 0, 5);
-                previous = clock ?? previous;
+                wait += Math.Clamp((sentAt - previous)?.TotalSeconds ?? (previous is null ? 0 : 1), 0, 5);
+                previous = sentAt ?? previous;
                 while (wait > 0 || Paused)
                 {
                     await Task.Delay(20, _stop.Token);
-                    if (!Paused) wait -= 0.02 * Speed;
+                    // Windows zamanlayıcısı 20 ms yerine 31 ms bekletebilir; geçen süre ölçülür, fazlası sonrakine devreder.
+                    var elapsed = clock.Elapsed.TotalSeconds;
+                    clock.Restart();
+                    if (!Paused) wait -= elapsed * Speed;
                 }
                 _stop.Token.ThrowIfCancellationRequested();
                 LineReceived?.Invoke(line);

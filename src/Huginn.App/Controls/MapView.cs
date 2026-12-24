@@ -148,9 +148,11 @@ public sealed class MapView : Control
         using (var path = geometry.Open())
         {
             var started = false;
-            foreach (var s in Samples)
+            // Uzun kayıtlarda her noktayı çizmek gereksizdir.
+            var stride = Math.Max(1, Samples.Count / 3000);
+            for (var i = 0; i < Samples.Count; i += stride)
             {
-                var fix = pick(s.Packet);
+                var fix = pick(Samples[i].Packet);
                 if (!fix.HasFix) continue;
                 if (started) path.LineTo(screen(fix));
                 else path.BeginFigure(screen(fix), false);

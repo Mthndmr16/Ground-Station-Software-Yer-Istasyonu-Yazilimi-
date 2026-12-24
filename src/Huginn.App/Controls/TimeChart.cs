@@ -105,12 +105,23 @@ public sealed class TimeChart : Control
             if (line.Value < min || line.Value > max) continue;
             var y = Math.Round(Y(line.Value)) + 0.5;
             g.DrawLine(new Pen(Palette.Muted, 1, new DashStyle([4, 4], 0)), new Point(_plot.Left, y), new Point(_plot.Right, y));
-            var label = Palette.Text(line.Label, small, Palette.Muted);
-            g.DrawText(label, new Point(_plot.Right - label.Width, y - label.Height - 2));
         }
 
-        if (samples.Count == 0) return;
+        if (samples.Count > 0) DrawData(g, samples, focus, X, Y, small);
 
+        // Etiketler eğrinin üstünde, zeminli çizilir; böylece çizgi yazıyı kesmez.
+        foreach (var line in References)
+        {
+            if (line.Value < min || line.Value > max) continue;
+            var label = Palette.Text(line.Label, small, Palette.Muted);
+            var box = new Rect(_plot.Right - label.Width - 8, Y(line.Value) - label.Height - 3, label.Width + 8, label.Height + 1);
+            g.FillRectangle(Palette.Panel, box);
+            g.DrawText(label, new Point(box.X + 4, box.Y));
+        }
+    }
+
+    void DrawData(DrawingContext g, IReadOnlyList<Sample> samples, Sample? focus, Func<double, double> X, Func<double, double> Y, double small)
+    {
         // Birinci seri (görev yükü) en üstte kalsın.
         foreach (var series in Series.Reverse())
         {
@@ -118,11 +129,10 @@ public sealed class TimeChart : Control
             using (var path = geometry.Open())
             {
                 var drawing = false;
-                foreach (var s in samples)
+                foreach (var (seconds, v) in Reduce(samples, series.Value, (int)_plot.Width))
                 {
-                    var v = series.Value(s.Packet);
                     if (double.IsNaN(v)) { if (drawing) path.EndFigure(false); drawing = false; continue; }
-                    var point = new Point(X(s.Seconds), Y(v));
+                    var point = new Point(X(seconds), Y(v));
                     if (drawing) path.LineTo(point);
                     else path.BeginFigure(point, false);
                     drawing = true;
@@ -172,6 +182,32 @@ public sealed class TimeChart : Control
                 g.DrawRectangle(series.Brush, null, new Rect(right, baseline - 6, 10, 3), 1.5, 1.5);
             }
             right -= Large ? 28 : 12;
+        }
+    }
+
+    /// <summary>Piksel başına en küçük ve en büyük değeri bırakır; ani sıçramalar kaybolmaz.</summary>
+    static IEnumerable<(double Seconds, double Value)> Reduce(IReadOnlyList<Sample> samples, Func<TelemetryPacket, double> value, int pixels)
+    {
+        var bucket = samples.Count / Math.Max(1, pixels);
+        if (bucket <= 2)
+        {
+            foreach (var s in samples) yield return (s.Seconds, value(s.Packet));
+            yield break;
+        }
+        for (var start = 0; start < samples.Count; start += bucket)
+        {
+            int low = -1, high = -1;
+            double min = double.PositiveInfinity, max = double.NegativeInfinity;
+            for (var i = start; i < Math.Min(samples.Count, start + bucket); i++)
+            {
+                var v = value(samples[i].Packet);
+                if (v < min) (min, low) = (v, i);
+                if (v > max) (max, high) = (v, i);
+            }
+            if (low < 0) { yield return (samples[start].Seconds, double.NaN); continue; }
+            var (first, second) = low <= high ? (low, high) : (high, low);
+            yield return (samples[first].Seconds, value(samples[first].Packet));
+            if (second != first) yield return (samples[second].Seconds, value(samples[second].Packet));
         }
     }
 

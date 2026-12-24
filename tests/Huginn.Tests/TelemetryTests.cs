@@ -92,20 +92,37 @@ public class TelemetryTests
         Assert.Equal((2, 0, 1), (s.Received, s.Lost, s.Corrupt));
         s.Ingest(Line(6));
         Assert.Equal((3, 2, 1), (s.Received, s.Lost, s.Corrupt));
-        Assert.Equal(IngestResult.Duplicate, s.Ingest(Line(4)));
+        Assert.Equal(IngestResult.Held, s.Ingest(Line(4)));
+        Assert.Equal(IngestResult.Accepted, s.Ingest(Line(7)));
+        Assert.Equal((4, 2, 1), (s.Received, s.Lost, s.Corrupt));
         Assert.Equal(IngestResult.Empty, s.Ingest("\r"));
     }
 
-    [Fact]
-    public void Keeps_receiving_after_the_satellite_restarts()
+    [Theory]
+    [InlineData(81, 1, 2)]
+    [InlineData(6, 2, 3)]
+    [InlineData(10, 5000, 5001)]
+    public void A_new_counter_is_accepted_once_the_next_packet_confirms_it(int last, int first, int second)
     {
         var s = new TelemetrySession();
-        s.Ingest(Line(80));
-        s.Ingest(Line(81));
-        Assert.Equal(IngestResult.Restarted, s.Ingest(Line(1)));
-        Assert.Equal(IngestResult.Accepted, s.Ingest(Line(2)));
-        Assert.Equal(2, s.Samples.Count);
+        s.Ingest(Line(last));
+        Assert.Equal(IngestResult.Held, s.Ingest(Line(first)));
+        Assert.Equal(IngestResult.Restarted, s.Ingest(Line(second)));
+        Assert.Equal([first, second], s.Samples.Select(x => x.Packet.PacketNo));
+        Assert.Equal([last, first, second], s.AllPackets.Select(x => x.PacketNo));
         Assert.Equal(0, s.Lost);
+    }
+
+    [Fact]
+    public void One_garbled_packet_number_does_not_wipe_the_flight()
+    {
+        var s = new TelemetrySession();
+        s.Ingest(Line(300));
+        s.Ingest(Line(301));
+        Assert.Equal(IngestResult.Held, s.Ingest(Line(9302)));
+        Assert.Equal(IngestResult.Accepted, s.Ingest(Line(303)));
+        Assert.Equal([300, 301, 303], s.Samples.Select(x => x.Packet.PacketNo));
+        Assert.Equal((1, 0), (s.Corrupt, s.Lost));
     }
 
     [Fact]

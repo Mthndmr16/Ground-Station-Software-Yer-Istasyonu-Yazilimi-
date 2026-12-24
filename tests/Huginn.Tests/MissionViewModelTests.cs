@@ -112,4 +112,45 @@ public sealed class MissionViewModelTests : IDisposable
         Assert.Contains(_mission.Events, e => e.Text.EndsWith("(!)"));
         await Until(() => _mission.HasData);
     }
+
+    [Fact]
+    public async Task A_failed_reconnect_keeps_the_previous_flight()
+    {
+        _mission.Speed = 10;
+        _mission.ToggleConnection();
+        await Until(() => _mission.Received >= 3);
+        _mission.ToggleConnection();
+        var shown = _mission.Received;
+        _mission.SourceIndex = (int)SourceKind.Serial;
+        _mission.SelectedPort = "YOK99";
+        _mission.ToggleConnection();
+        Assert.Equal(shown, _mission.Received);
+        Assert.Equal(shown, _mission.Rows.Count);
+    }
+
+    [Fact]
+    public async Task Excel_export_always_gets_a_usable_extension_and_never_overwrites_silently()
+    {
+        _mission.Speed = 10;
+        _mission.ToggleConnection();
+        await Until(() => _mission.HasData);
+        _mission.ToggleConnection();
+        await _mission.ExportExcelAsync(Path.Combine(_dir, "ucus.csv"));
+        Assert.True(File.Exists(Path.Combine(_dir, "ucus.csv.xlsx")));
+        Assert.Null(_mission.Notice);
+        await _mission.ExportExcelAsync(Path.Combine(_dir, "ucus.csv"));
+        Assert.Contains("zaten var", _mission.Notice);
+    }
+
+    [Fact]
+    public async Task A_restart_logs_and_lists_both_confirming_packets()
+    {
+        var path = Path.Combine(_dir, "kayit.csv");
+        File.WriteAllLines(path, [TelemetryTests.Line(80), TelemetryTests.Line(1), TelemetryTests.Line(2)]);
+        _mission.SourceIndex = (int)SourceKind.Replay;
+        _mission.LoadReplay(path);
+        _mission.ToggleConnection();
+        await Until(() => !_mission.IsConnected);
+        Assert.Equal([2, 1], _mission.Rows.Select(p => p.PacketNo));
+    }
 }

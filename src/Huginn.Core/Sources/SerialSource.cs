@@ -27,13 +27,18 @@ public sealed class SerialSource(string portName, int baudRate) : ITelemetrySour
             {
                 LineReceived?.Invoke(_port.ReadLine());
             }
+            catch (Exception) when (_closing)
+            {
+                // Port okunurken kapatılınca SerialPort NullReferenceException dahil her şeyi fırlatabilir.
+                return;
+            }
             catch (TimeoutException)
             {
                 // Bir süre veri gelmemesi hata değildir; arayüz sinyal kaybını ayrıca gösterir.
             }
             catch (Exception e) when (e is IOException or InvalidOperationException or UnauthorizedAccessException or OperationCanceledException)
             {
-                if (!_closing) Ended?.Invoke($"{portName} bağlantısı koptu: {e.Message}");
+                Ended?.Invoke($"{portName} bağlantısı koptu: {e.Message}");
                 return;
             }
         }
@@ -45,6 +50,9 @@ public sealed class SerialSource(string portName, int baudRate) : ITelemetrySour
     {
         _closing = true;
         try { _port.Dispose(); }
-        catch (IOException) { /* Kablo çekilmişse kapatma da hata verir, yapılacak bir şey yok. */ }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            // Kablo çekilmişse Windows kapatmayı da reddeder; port zaten yoktur.
+        }
     }
 }

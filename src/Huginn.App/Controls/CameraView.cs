@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
+using Huginn.Core.Telemetry;
 
 namespace Huginn.App.Controls;
 
@@ -22,7 +23,7 @@ public sealed class CameraView : AnimatedControl
     public double Latitude { get => GetValue(LatitudeProperty); set => SetValue(LatitudeProperty, value); }
     public double Longitude { get => GetValue(LongitudeProperty); set => SetValue(LongitudeProperty, value); }
 
-    const double Cell = 60;
+    const double Cell = 60, MaxAltitude = 1200;
     static readonly ImmutableSolidColorBrush[] Fields =
         [.. new[] { "#4C5A38", "#5E6B3F", "#77743F", "#8A7F4B", "#3F5135", "#6B5E3C", "#56643A", "#947F55" }.Select(c => new ImmutableSolidColorBrush(Color.Parse(c)))];
     static readonly ImmutablePen Hedge = new(new ImmutableSolidColorBrush(Color.Parse("#39452C")), 2), Road = new(new ImmutableSolidColorBrush(Color.Parse("#A9A392")), 7);
@@ -33,10 +34,11 @@ public sealed class CameraView : AnimatedControl
     protected override bool Animate(double dt)
     {
         if (!Active) return false;
-        _altitude = Ease(_altitude, Altitude, dt);
+        // Çizilen alan yükseklikle büyür; arızalı bir sensörün 44 km'si ekranı kilitlemesin.
+        _altitude = Ease(_altitude, Math.Clamp(Altitude, 0, MaxAltitude), dt);
         _yaw = EaseAngle(_yaw, Yaw, dt);
         // Konum kilidi yokken son bilinen yerde kalınır.
-        if (Math.Abs(Latitude) > 0.001 && !double.IsNaN(Latitude) && !double.IsNaN(Longitude))
+        if (new GeoPoint(Latitude, Longitude, 0).HasFix)
         {
             var east = Longitude * 111_320 * Math.Cos(Latitude * Math.PI / 180);
             var north = Latitude * 111_320;

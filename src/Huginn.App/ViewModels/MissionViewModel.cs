@@ -138,7 +138,7 @@ public sealed partial class MissionViewModel : ObservableObject, IDisposable
     public string LossText => $"%{PacketLossPercent:0}";
     public string CorruptionText => $"%{CorruptionPercent:0}";
     /// <summary>Ayrılma aşamasına hiç girilmediyse taşıyıcı ve görev yükü birliktedir.</summary>
-    public bool Attached => !_session.Samples.Any(s => s.Packet.Phase is FlightPhase.Separation or FlightPhase.PayloadDescent or FlightPhase.Hover);
+    public bool Attached => !(_session.HasSeen(FlightPhase.Separation) || _session.HasSeen(FlightPhase.PayloadDescent) || _session.HasSeen(FlightPhase.Hover));
     /// <summary>Pakette motor bilgisi yoktur; son komut, yoksa uçuş aşaması esas alınır.</summary>
     public bool MotorRunning => Latest?.Packet.Phase is not (null or FlightPhase.Ready or FlightPhase.Recovery) && (_motorCommand ?? !Attached);
     bool? _motorCommand;
@@ -187,7 +187,6 @@ public sealed partial class MissionViewModel : ObservableObject, IDisposable
                 break;
         }
 
-        ResetData();
         source.LineReceived += line => _post(() => { if (_source == source) Receive(line); });
         source.Ended += error => _post(() => { if (_source == source) Disconnect(error ?? "Kayıt bitti", error is not null); });
         _source = source;
@@ -204,11 +203,14 @@ public sealed partial class MissionViewModel : ObservableObject, IDisposable
             return;
         }
 
+        // Önceki uçuş ancak yenisi gerçekten başlayınca silinir. Gelen satırlar arayüz sırasına girdiği için kaybolmaz.
+        ResetData();
         // Tekrar oynatılan uçuş zaten kayıtlıdır.
         if (Kind != SourceKind.Replay) OpenLog();
         Paused = false;
         IsConnected = true;
         LinkText = "Paket bekleniyor";
+        LinkProblem = false;
         _sincePacket.Restart();
         _session.Raise(EventLevel.Info, Kind switch
         {
@@ -220,8 +222,9 @@ public sealed partial class MissionViewModel : ObservableObject, IDisposable
 
     void Disconnect(string reason, bool failed = false)
     {
-        _source?.Dispose();
+        var source = _source;
         _source = null;
+        source?.Dispose();
         CloseLog();
         IsConnected = false;
         Paused = false;
@@ -251,24 +254,24 @@ public sealed partial class MissionViewModel : ObservableObject, IDisposable
     void Receive(string line)
     {
         var result = _session.Ingest(line);
-        if (result is IngestResult.Corrupt)
-        {
-            OnPropertyChanged(nameof(Corrupt));
-            return;
-        }
+        OnPropertyChanged(nameof(Corrupt));
         if (result is not (IngestResult.Accepted or IngestResult.Restarted)) return;
 
         if (result == IngestResult.Restarted) Rows.Clear();
         _sincePacket.Restart();
         LinkText = "Sinyal var";
         LinkProblem = false;
+        // Yeniden başlamada, bekletilen ilk paket de doğrulayanla birlikte gelir.
+        foreach (var added in result == IngestResult.Restarted ? _session.Samples.ToArray() : [_session.Last!])
+        {
+            Rows.Insert(0, added.Packet);
+            WriteLog(added.Packet);
+        }
         var sample = _session.Last!;
-        Rows.Insert(0, sample.Packet);
         // Yeni dizi, grafiklerin değişikliği görmesini sağlar.
         Samples = _session.Samples.ToArray();
         Latest = sample;
         UpdatePhase(sample.Packet.Phase);
-        WriteLog(sample.Packet);
     }
 
     void UpdatePhase(FlightPhase? phase)
@@ -278,7 +281,7 @@ public sealed partial class MissionViewModel : ObservableObject, IDisposable
         {
             Steps[i].Active = i == active;
             // Askıda kalma, inişin ortasında olur; sonra yeniden inişe dönülür.
-            Steps[i].Done = _session.Samples.Any(s => s.Packet.Phase == Steps[i].Phase) && i != active;
+            Steps[i].Done = i != active && _session.HasSeen(Steps[i].Phase);
         }
     }
 
@@ -322,7 +325,7 @@ public sealed partial class MissionViewModel : ObservableObject, IDisposable
         {
             _source!.Send(code);
         }
-        catch (Exception e) when (e is IOException or InvalidOperationException or TimeoutException)
+        catch (Exception e) when (e is IOException or InvalidOperationException or TimeoutException or UnauthorizedAccessException or OperationCanceledException)
         {
             Notice = $"Komut gönderilemedi: {e.Message}";
             _session.Raise(EventLevel.Error, Notice);
@@ -394,15 +397,27 @@ public sealed partial class MissionViewModel : ObservableObject, IDisposable
         }
     }
 
-    public void ExportExcel(string path)
+    public async Task ExportExcelAsync(string path)
     {
+        if (!path.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase))
+        {
+            // Kaydetme penceresi yalnızca seçilen ad için üzerine yazma onayı alır.
+            path += ".xlsx";
+            if (File.Exists(path))
+            {
+                Notice = $"{Path.GetFileName(path)} zaten var. Başka bir ad seçin.";
+                return;
+            }
+        }
+        var session = _session;
+        var packets = session.AllPackets.ToArray();
         try
         {
-            ExcelExporter.Export(path, _session.Samples.Select(s => s.Packet));
-            _session.Raise(EventLevel.Info, $"Excel dosyası kaydedildi: {path}");
+            await Task.Run(() => ExcelExporter.Export(path, packets));
+            session.Raise(EventLevel.Info, $"Excel dosyası kaydedildi: {path}");
             Notice = null;
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
         {
             Notice = $"Excel dosyası kaydedilemedi. Dosya Excel'de açık olabilir. ({e.Message})";
         }
