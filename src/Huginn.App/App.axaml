@@ -1,0 +1,28 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Huginn.App.App" RequestedThemeVariant="Dark">
+  <Application.Resources>
+    <FontFamily x:Key="AppFont">avares://Huginn/Assets/Fonts#Saira</FontFamily>
+    <!-- Kuzgun tüyünün petrol ve mor yansımaları: görev yükü ve taşıyıcı -->
+    <SolidColorBrush x:Key="Ground" Color="#15141D"/>
+    <SolidColorBrush x:Key="Panel" Color="#1C1B27"/>
+    <SolidColorBrush x:Key="Raised" Color="#292838"/>
+    <SolidColorBrush x:Key="RaisedHover" Color="#353348"/>
+    <SolidColorBrush x:Key="Line" Color="#34324A"/>
+    <SolidColorBrush x:Key="Ink" Color="#EDEBF5"/>
+    <SolidColorBrush x:Key="Muted" Color="#A5A1BA"/>
+    <SolidColorBrush x:Key="Payload" Color="#1FA99B"/>
+    <SolidColorBrush x:Key="Carrier" Color="#A384F0"/>
+    <SolidColorBrush x:Key="Warning" Color="#E8A33D"/>
+    <SolidColorBrush x:Key="Critical" Color="#F0645C"/>
+  </Application.Resources>
+  <Application.Styles>
+    <FluentTheme>
+      <FluentTheme.Palettes>
+        <ColorPaletteResources x:Key="Dark" Accent="#A5A1BA" RegionColor="#1C1B27" ErrorText="#F0645C"/>
+      </FluentTheme.Palettes>
+    </FluentTheme>
+    <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml"/>
+    <StyleInclude Source="avares://Huginn/Styles.axaml"/>
+  </Application.Styles>
+</Application>

@@ -1,8 +1,75 @@
-# Ground Station Software (Yer İstasyonu Yazılımı)
- Ground Station Software For TURKSAT Model Satellite Competition
+# Huginn Yer İstasyonu
 
- I created the "Ground station" application, for which I prepared the interface design and software using the C# Programming language, and ensured that the data sent by the model satellite to the earth is recorded on the interface. 
+TÜRKSAT Model Uydu Yarışması için geliştirilen Huginn'in yer istasyonu yazılımı. Model uydudan gelen
+telemetriyi canlı gösterir, kaydeder ve uyduya komut gönderir. Uydu yanınızda yoksa yerleşik simülasyon
+baştan sona bir uçuşu canlandırır.
 
+![Huginn yer istasyonu, görev yükü inişte](docs/images/ekran.png)
 
- ![image](https://github.com/Mthndmr16/Ground-Station-Software-Yer-Istasyonu-Yazilimi-/assets/93436285/63cbfd0a-80c1-4e4d-b7ec-ada99e14ad97)
+*English: ground station for the TÜRKSAT model satellite competition, with a built-in simulated flight.
+C# / .NET 10 / Avalonia.*
 
+## Çalıştırma
+
+Hazır paket: `Huginn.exe` dosyasını açın, .NET ya da Office kurmanız gerekmez. Sonra **Uçuşu başlat** deyin.
+
+Kaynaktan ([.NET 10 SDK](https://dotnet.microsoft.com/download) gerekir):
+
+```bash
+dotnet run --project src/Huginn.App
+```
+
+Tek dosyalık Windows paketi:
+
+```bash
+dotnet publish src/Huginn.App -c Release -r win-x64 -o publish
+```
+
+## Neler yapar
+
+- **Üç veri kaynağı:** simülasyon, seri port ve kaydedilmiş uçuş. Üçü de aynı ayrıştırıcıdan geçer.
+- **Simülasyon:** yükselme, paraşütle iniş, 400 m'de ayrılma, rotorla iniş, 200 m'de 10 saniye askıda kalma
+  ve kurtarma. Uçuşu duraklatabilir, 10 kata kadar hızlandırabilirsiniz. Paket kaybı, bozuk paket, GPS ve
+  basınç sensörü arızası uçuş sırasında açılıp kapanır.
+- **Komutlar:** servo, motor ve video. Simüle uydu bunlara gerçekten uyar: servoyu kilitlerseniz ayrılma
+  olmaz, motoru durdurursanız görev yükü hızla düşer.
+- **Kayıt:** her uçuş `Belgeler/Huginn` klasörüne CSV olarak yazılır, yeniden oynatılabilir ve Excel'e aktarılır.
+
+Kamera paneli telemetriden üretilen bir canlandırmadır, gerçek video değildir. Harita karoları
+OpenStreetMap'ten iner ve saklanır; internet yokken konum izi haritasız çizilir.
+
+## Telemetri paketi
+
+Satır sonuyla biten, `*` ile ayrılmış 28 alan. 1 numaralı ölçümler görev yüküne, 2 numaralılar taşıyıcıya aittir.
+
+| Sıra | Alan |
+|---|---|
+| 0–1 | Takım no, paket no |
+| 2–7 | Gün, ay, yıl, saat, dakika, saniye |
+| 8–9 | Basınç 1, basınç 2 (hPa) |
+| 10–12 | Yükseklik 1, yükseklik 2, irtifa farkı (m) |
+| 13–15 | İniş hızı (m/s), sıcaklık (°C), pil gerilimi (V) |
+| 16–18 | GPS 1 enlem, boylam, irtifa |
+| 19–21 | GPS 2 enlem, boylam, irtifa |
+| 22 | Uydu statüsü |
+| 23–25 | Pitch, roll, yaw (°) |
+| 26–27 | Dönüş sayısı, video aktarım bilgisi |
+
+Aşama şeridi şu statüleri tanır: `BEKLEMEDE`, `YUKSELME`, `UYDU_INIS`, `AYRILMA`, `YUK_INIS`, `ASKIDA`, `KURTARMA`.
+Başka bir değer olduğu gibi gösterilir. Kendi kodlarınızı `FlightPhase.cs` içine ekleyebilirsiniz.
+
+| Komut | Karakter |
+|---|---|
+| Servoyu kilitle / aç | `!` / `@` |
+| Motoru çalıştır / durdur | `%` / `&` |
+| Videoyu gönder | `?` |
+
+## Kod düzeni
+
+- `src/Huginn.Core`: paket, oturum, simülatör, kaynaklar ve kayıt. Arayüzden bağımsızdır.
+- `src/Huginn.App`: Avalonia arayüzü.
+- `tests/Huginn.Tests`: `dotnet test` ile çalışır.
+
+2022'deki özgün WinForms sürümü git geçmişinde duruyor: `git show 375bd88`.
+
+Saira yazı tipi [SIL Open Font License](src/Huginn.App/Assets/Fonts/OFL.txt) ile dağıtılır.

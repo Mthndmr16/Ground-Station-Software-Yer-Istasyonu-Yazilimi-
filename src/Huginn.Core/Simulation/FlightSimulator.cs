@@ -198,8 +198,8 @@ public sealed class FlightSimulator(DateTime startTime, int seed = 2022)
             _ => (0.0, 0.0),
         };
         var landed = Phase == FlightPhase.Recovery;
-        var pitch = landed ? 78 : swing * Math.Sin(_time * 1.3) + swing * 0.3 * Math.Sin(_time * 3.1);
-        var roll = landed ? 6 : swing * 0.8 * Math.Cos(_time * 1.1) + swing * 0.2 * Math.Sin(_time * 2.7);
+        var pitch = landed ? 6 : swing * Math.Sin(_time * 1.3) + swing * 0.3 * Math.Sin(_time * 3.1);
+        var roll = landed ? 78 : swing * 0.8 * Math.Cos(_time * 1.1) + swing * 0.2 * Math.Sin(_time * 2.7);
         var blend = Math.Min(1, dt * 2.5);
         _pitch += (pitch - _pitch) * blend;
         _roll += (roll - _roll) * blend;

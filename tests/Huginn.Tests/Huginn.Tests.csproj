@@ -6,5 +6,6 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2" />
     <Using Include="Xunit" />
     <ProjectReference Include="../../src/Huginn.Core/Huginn.Core.csproj" />
+    <ProjectReference Include="../../src/Huginn.App/Huginn.App.csproj" />
   </ItemGroup>
 </Project>
