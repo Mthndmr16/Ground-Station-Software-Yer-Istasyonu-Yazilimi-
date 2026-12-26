@@ -1,0 +1,75 @@
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Style Selector="Window">
+    <Setter Property="FontFamily" Value="{StaticResource AppFont}"/>
+    <Setter Property="FontSize" Value="13"/>
+    <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+    <Setter Property="Background" Value="{StaticResource Ground}"/>
+  </Style>
+  <Style Selector="TextBlock.muted"><Setter Property="Foreground" Value="{StaticResource Muted}"/></Style>
+  <Style Selector="TextBlock.title"><Setter Property="FontSize" Value="14"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+  <Style Selector="TextBlock.value"><Setter Property="FontSize" Value="17"/><Setter Property="FontWeight" Value="Medium"/><Setter Property="FontFeatures" Value="tnum"/></Style>
+  <Style Selector="Border.panel"><Setter Property="Background" Value="{StaticResource Panel}"/></Style>
+
+  <Style Selector="Button">
+    <Setter Property="Background" Value="{StaticResource Raised}"/>
+    <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+    <Setter Property="CornerRadius" Value="3"/>
+    <Setter Property="Padding" Value="12,6"/>
+    <Setter Property="MinHeight" Value="32"/>
+    <Setter Property="HorizontalContentAlignment" Value="Center"/>
+    <Setter Property="VerticalContentAlignment" Value="Center"/>
+  </Style>
+  <Style Selector="Button:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource RaisedHover}"/>
+    <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+  </Style>
+  <Style Selector="Button:disabled /template/ ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource Raised}"/>
+    <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+    <Setter Property="Opacity" Value="0.55"/>
+  </Style>
+  <Style Selector="Button.primary">
+    <Setter Property="Background" Value="{StaticResource Ink}"/>
+    <Setter Property="Foreground" Value="{StaticResource Ground}"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="Padding" Value="18,6"/>
+  </Style>
+  <Style Selector="Button.primary:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="White"/>
+    <Setter Property="Foreground" Value="{StaticResource Ground}"/>
+  </Style>
+  <Style Selector="ToggleButton">
+    <Setter Property="CornerRadius" Value="3"/><Setter Property="MinHeight" Value="32"/><Setter Property="Padding" Value="12,6"/>
+  </Style>
+  <Style Selector="ToggleButton:checked /template/ ContentPresenter, ToggleButton:checked:pointerover /template/ ContentPresenter">
+    <Setter Property="Background" Value="#4A4762"/><Setter Property="Foreground" Value="{StaticResource Ink}"/>
+  </Style>
+  <Style Selector="ComboBox">
+    <Setter Property="CornerRadius" Value="3"/><Setter Property="MinHeight" Value="32"/>
+    <Setter Property="Background" Value="{StaticResource Raised}"/><Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+  </Style>
+  <Style Selector="ComboBox:disabled /template/ Border#Background">
+    <Setter Property="Background" Value="{StaticResource Panel}"/><Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+  </Style>
+  <Style Selector="ToolTip"><Setter Property="FontFamily" Value="{StaticResource AppFont}"/></Style>
+
+  <!-- Aşama şeridi -->
+  <Style Selector="Border.phase"><Setter Property="Padding" Value="0,0,0,8"/><Setter Property="Margin" Value="0,0,6,0"/>
+    <Setter Property="BorderThickness" Value="0,0,0,3"/><Setter Property="BorderBrush" Value="{StaticResource Line}"/></Style>
+  <Style Selector="Border.phase TextBlock"><Setter Property="Foreground" Value="{StaticResource Muted}"/></Style>
+  <Style Selector="Border.phase.done"><Setter Property="BorderBrush" Value="{StaticResource Muted}"/></Style>
+  <Style Selector="Border.phase.active"><Setter Property="BorderBrush" Value="{StaticResource Ink}"/></Style>
+  <Style Selector="Border.phase.active TextBlock"><Setter Property="Foreground" Value="{StaticResource Ink}"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+
+  <Style Selector="TabItem">
+    <Setter Property="FontSize" Value="14"/><Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="MinHeight" Value="34"/><Setter Property="Padding" Value="12,4"/>
+  </Style>
+  <Style Selector="DataGrid">
+    <Setter Property="Background" Value="Transparent"/><Setter Property="FontSize" Value="12"/>
+    <Setter Property="RowHeight" Value="25"/><Setter Property="FontFeatures" Value="tnum"/>
+  </Style>
+  <Style Selector="DataGridColumnHeader"><Setter Property="FontSize" Value="12"/><Setter Property="MinHeight" Value="28"/>
+    <Setter Property="Foreground" Value="{StaticResource Muted}"/><Setter Property="Background" Value="{StaticResource Panel}"/></Style>
+  <Style Selector="DataGridCell"><Setter Property="FontSize" Value="12"/><Setter Property="MinHeight" Value="25"/></Style>
+</Styles>

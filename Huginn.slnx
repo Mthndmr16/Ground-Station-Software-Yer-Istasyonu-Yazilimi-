@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Huginn.App/Huginn.App.csproj" />
+    <Project Path="src/Huginn.Core/Huginn.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Huginn.Tests/Huginn.Tests.csproj" />
+  </Folder>
+</Solution>

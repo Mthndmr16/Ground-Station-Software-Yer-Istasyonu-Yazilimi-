@@ -1,0 +1,29 @@
+name: Windows
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet test
+      - run: dotnet publish src/Huginn.App -c Release -r win-x64 -o publish
+      - name: Paketlenmiş uygulamayı aç ve uçuş oynat
+        shell: pwsh
+        run: |
+          $p = Start-Process publish/Huginn.exe -ArgumentList '--smoke-test','ekran.png','12' -PassThru
+          if (-not $p.WaitForExit(90000)) { $p.Kill(); throw 'Uygulama kapanmadı' }
+          if ($p.ExitCode -ne 0) { throw "Çıkış kodu $($p.ExitCode)" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Huginn-win-x64
+          path: |
+            publish/Huginn.exe
+            ekran.png
