@@ -125,6 +125,43 @@ public class TelemetryTests
         Assert.Equal((1, 0), (s.Corrupt, s.Lost));
     }
 
+    static TelemetrySession Fly(params int[] numbers)
+    {
+        var s = new TelemetrySession();
+        foreach (var no in numbers) s.Ingest(Line(no));
+        return s;
+    }
+
+    static int[] Shown(TelemetrySession s) => [.. s.Samples.Select(x => x.Packet.PacketNo)];
+
+    [Fact]
+    public void A_believable_but_garbled_jump_neither_counts_losses_nor_wipes_the_flight()
+    {
+        var s = Fly(58, 59, 259, 61, 62);
+        Assert.Equal([58, 59, 61, 62], Shown(s));
+        Assert.Equal((4, 0, 1), (s.Received, s.Lost, s.Corrupt));
+    }
+
+    [Fact]
+    public void A_slightly_garbled_number_does_not_look_like_a_restart()
+    {
+        var s = Fly(58, 59, 63, 61, 62, 63);
+        Assert.Equal([58, 59, 63, 61, 62, 63], Shown(s));
+        Assert.Equal(0, s.Lost);
+    }
+
+    [Theory]
+    [InlineData(new[] { 59, 70, 71 }, 10)]
+    [InlineData(new[] { 59, 70, 70, 71 }, 10)]
+    [InlineData(new[] { 59, 70, 80, 90, 91 }, 28)]
+    [InlineData(new[] { 59, 259, 66, 67 }, 5)]
+    public void A_real_outage_is_counted_once_the_next_packet_confirms_it(int[] numbers, int lost)
+    {
+        var s = Fly(numbers);
+        Assert.Equal(numbers.Distinct().Where(n => n != 259), Shown(s));
+        Assert.Equal(lost, s.Lost);
+    }
+
     [Fact]
     public void Announces_phase_changes_once()
     {
