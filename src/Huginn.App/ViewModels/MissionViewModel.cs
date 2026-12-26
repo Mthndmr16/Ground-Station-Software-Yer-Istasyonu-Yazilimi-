@@ -16,12 +16,15 @@ public enum SourceKind { Simulation, Serial, Replay }
 public sealed partial class MissionViewModel : ObservableObject, IDisposable
 {
     const double SignalTimeoutSeconds = 3;
+    // Port açılınca yeniden başlayan alıcıya ve ilk pakete zaman tanır.
+    const double FirstPacketTimeoutSeconds = 5;
     const int MaxEvents = 1000;
 
     readonly Action<Action> _post;
     readonly Stopwatch _sincePacket = new();
     ITelemetrySource? _source;
     FlightLog? _log;
+    string? _logNotice;
     TelemetrySession _session = new();
     IReadOnlyList<string> _replayLines = [];
 
@@ -225,12 +228,12 @@ public sealed partial class MissionViewModel : ObservableObject, IDisposable
         var source = _source;
         _source = null;
         source?.Dispose();
-        CloseLog();
+        var unsaved = CloseLog();
         IsConnected = false;
         Paused = false;
         LinkText = failed ? "Bağlantı koptu" : "Bağlı değil";
         LinkProblem = failed;
-        if (failed) Notice = reason;
+        if (failed) Notice = unsaved is null ? reason : $"{reason} {unsaved}";
         _session.Raise(failed ? EventLevel.Error : EventLevel.Info, reason);
     }
 
@@ -255,6 +258,11 @@ public sealed partial class MissionViewModel : ObservableObject, IDisposable
     {
         var result = _session.Ingest(line);
         OnPropertyChanged(nameof(Corrupt));
+        if (result is IngestResult.Corrupt or IngestResult.Held)
+        {
+            _log?.Reject(line);
+            ReportLog();
+        }
         if (result is not (IngestResult.Accepted or IngestResult.Restarted)) return;
 
         if (result == IngestResult.Restarted) Rows.Clear();
@@ -265,7 +273,8 @@ public sealed partial class MissionViewModel : ObservableObject, IDisposable
         foreach (var added in result == IngestResult.Restarted ? _session.Samples.ToArray() : [_session.Last!])
         {
             Rows.Insert(0, added.Packet);
-            WriteLog(added.Packet);
+            _log?.Append(added.Packet);
+            ReportLog();
         }
         var sample = _session.Last!;
         // Yeni dizi, grafiklerin değişikliği görmesini sağlar.
@@ -287,12 +296,22 @@ public sealed partial class MissionViewModel : ObservableObject, IDisposable
 
     public void CheckSignal()
     {
-        if (!IsConnected || Paused || !HasData) return;
+        if (!IsConnected || Paused) return;
         var silence = _sincePacket.Elapsed.TotalSeconds;
-        if (silence < SignalTimeoutSeconds) return;
-        if (!LinkProblem) _session.Raise(EventLevel.Warning, "Uydudan sinyal alınamıyor");
+        if (silence < (HasData ? SignalTimeoutSeconds : FirstPacketTimeoutSeconds)) return;
+        if (!LinkProblem) _session.Raise(EventLevel.Warning, (HasData, Corrupt) switch
+        {
+            (true, _) => "Uydudan sinyal alınamıyor",
+            (_, > 0) => "Veri geliyor ama okunamıyor. Baud hızının gönderici ile aynı olduğunu kontrol edin",
+            _ => "Hiç paket gelmedi. Uydunun açık, port ve baud hızının doğru olduğunu kontrol edin",
+        });
         LinkProblem = true;
-        LinkText = $"{silence:0} saniyedir sinyal yok";
+        LinkText = (HasData, Corrupt) switch
+        {
+            (true, _) => $"{silence:0} saniyedir sinyal yok",
+            (_, > 0) => $"{silence:0} saniyedir geçerli paket yok",
+            _ => $"{silence:0} saniyedir hiç paket gelmedi",
+        };
     }
 
     // ---- Zaman denetimi
@@ -305,7 +324,7 @@ public sealed partial class MissionViewModel : ObservableObject, IDisposable
         if (_source is IPlaybackControl control) control.Paused = value;
         if (!IsConnected) return;
         _sincePacket.Restart();
-        LinkText = value ? "Duraklatıldı" : "Sinyal var";
+        LinkText = value ? "Duraklatıldı" : HasData ? "Sinyal var" : "Paket bekleniyor";
     }
 
     partial void OnSpeedChanged(double value)
@@ -359,28 +378,37 @@ public sealed partial class MissionViewModel : ObservableObject, IDisposable
 
     void OpenLog()
     {
-        try { _log = new FlightLog(LogDirectory, DateTime.Now); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { LogFailed(e); }
+        _logNotice = null;
+        _log = new FlightLog(LogDirectory, DateTime.Now);
+        ReportLog();
     }
 
-    void WriteLog(TelemetryPacket packet)
+    /// <summary>Kaydın bozulduğunu ve düzeldiğini birer kez bildirir; yeniden denemeyi kayıt kendisi yapar.</summary>
+    void ReportLog()
     {
-        try { _log?.Append(packet); }
-        catch (IOException e) { LogFailed(e); }
+        if (_log is null || _log.Failure is null == _logNotice is null) return;
+        if (_log.Failure is { } failure)
+        {
+            Notice = _logNotice = $"Uçuş kaydedilemiyor, yeniden denenecek: {failure.Message}";
+            _session.Raise(EventLevel.Error, _logNotice);
+            return;
+        }
+        if (Notice == _logNotice) Notice = null;
+        _logNotice = null;
+        _session.Raise(EventLevel.Info, "Uçuş yeniden kaydediliyor, bekleyen satırlar da yazıldı");
     }
 
-    void CloseLog()
+    /// <returns>Diske hiç yazılamayan satır kaldıysa açıklaması.</returns>
+    string? CloseLog()
     {
-        try { _log?.Dispose(); }
-        catch (IOException e) { LogFailed(e); }
+        if (_log is not { } log) return null;
+        log.Dispose();
+        ReportLog();
         _log = null;
-    }
-
-    void LogFailed(Exception e)
-    {
-        _log = null;
-        Notice = $"Uçuş kaydedilemiyor: {e.Message}";
+        if (log.Waiting == 0) return null;
+        Notice = $"Uçuşun {log.Waiting} satırı kaydedilemedi. Yeni uçuş başlatmadan önce Excel'e aktararak paketleri kurtarabilirsiniz.";
         _session.Raise(EventLevel.Error, Notice);
+        return Notice;
     }
 
     public void LoadReplay(string path)

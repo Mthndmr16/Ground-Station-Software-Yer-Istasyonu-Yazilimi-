@@ -153,4 +153,93 @@ public sealed class MissionViewModelTests : IDisposable
         await Until(() => !_mission.IsConnected);
         Assert.Equal([2, 1], _mission.Rows.Select(p => p.PacketNo));
     }
+
+    [Fact]
+    public async Task Logging_recovers_with_every_packet_once_the_disk_is_back()
+    {
+        // Klasörün yerinde bir dosya durduğu sürece kayıt açılamaz.
+        var folder = Path.Combine(_dir, "kayitlar");
+        File.WriteAllText(folder, "");
+        using var mission = new MissionViewModel(_ui.Enqueue, folder) { Speed = 10 };
+        mission.ToggleConnection();
+        await Until(() => mission.Received >= 3);
+        Assert.Contains("Uçuş kaydedilemiyor", mission.Notice);
+        Assert.Single(mission.Events, e => e.Text.Contains("Uçuş kaydedilemiyor"));
+
+        File.Delete(folder);
+        var before = mission.Received;
+        await Until(() => mission.Received >= before + 2);
+        Assert.Null(mission.Notice);
+        Assert.Contains(mission.Events, e => e.Text.Contains("yeniden kaydediliyor"));
+        mission.ToggleConnection();
+        Assert.Equal(mission.Received, FlightLog.ReadLines(Assert.Single(Directory.GetFiles(folder))).Count);
+    }
+
+    [Fact]
+    public async Task A_flight_that_was_never_saved_says_how_to_rescue_it()
+    {
+        var folder = Path.Combine(_dir, "kayitlar");
+        File.WriteAllText(folder, "");
+        using var mission = new MissionViewModel(_ui.Enqueue, folder) { Speed = 10 };
+        mission.ToggleConnection();
+        await Until(() => mission.Received >= 3);
+        mission.DismissNoticeCommand.Execute(null);
+        mission.ToggleConnection();
+        Assert.Contains($"{mission.Received} satırı kaydedilemedi", mission.Notice);
+        Assert.Contains("Excel", mission.Notice);
+    }
+
+    [Fact]
+    public async Task Corrupt_lines_are_kept_raw_beside_the_flight_log()
+    {
+        _mission.Speed = 10;
+        _mission.ToggleConnection();
+        await Until(() => _mission.Received >= 2);
+        _mission.CorruptionPercent = 100;
+        await Until(() => _mission.Corrupt >= 3);
+        _mission.ToggleConnection();
+
+        var raw = File.ReadAllLines(Assert.Single(Directory.GetFiles(_dir, "*-bozuk.txt")));
+        Assert.Equal(_mission.Corrupt, raw.Length);
+        Assert.All(raw, l => Assert.Matches(@"^\d\d:\d\d:\d\d\.\d{3}\t.*\*", l));
+        Assert.Equal(_mission.Received, FlightLog.ReadLines(Assert.Single(Directory.GetFiles(_dir, "*.csv"))).Count);
+    }
+
+    [Fact]
+    public async Task A_link_that_never_delivers_a_packet_raises_one_warning()
+    {
+        _mission.PacketLossPercent = 100;
+        _mission.ToggleConnection();
+        _mission.CheckSignal();
+        Assert.False(_mission.LinkProblem);
+        await Until(() => { _mission.CheckSignal(); return _mission.LinkProblem; });
+        _mission.CheckSignal();
+        Assert.Contains("hiç paket gelmedi", _mission.LinkText);
+        Assert.Single(_mission.Events, e => e.Level == EventLevel.Warning && e.Text.Contains("baud"));
+
+        _mission.PacketLossPercent = 0;
+        await Until(() => _mission.HasData);
+        Assert.False(_mission.LinkProblem);
+        Assert.Equal("Sinyal var", _mission.LinkText);
+    }
+
+    [Fact]
+    public async Task A_link_with_only_corrupt_lines_is_told_apart_from_silence()
+    {
+        _mission.CorruptionPercent = 100;
+        _mission.ToggleConnection();
+        await Until(() => { _mission.CheckSignal(); return _mission.LinkProblem; });
+        Assert.Contains("geçerli paket yok", _mission.LinkText);
+        Assert.Contains(_mission.Events, e => e.Text.Contains("Veri geliyor ama okunamıyor"));
+    }
+
+    [Fact]
+    public void Resuming_before_the_first_packet_does_not_claim_a_signal()
+    {
+        _mission.PacketLossPercent = 100;
+        _mission.ToggleConnection();
+        _mission.TogglePauseCommand.Execute(null);
+        _mission.TogglePauseCommand.Execute(null);
+        Assert.Equal("Paket bekleniyor", _mission.LinkText);
+    }
 }
