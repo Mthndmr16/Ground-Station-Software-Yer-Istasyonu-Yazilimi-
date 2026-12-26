@@ -11,7 +11,11 @@ C# / .NET 10 / Avalonia.*
 
 ## Çalıştırma
 
-Hazır paket: `Huginn.exe` dosyasını açın, .NET ya da Office kurmanız gerekmez. Sonra **Uçuşu başlat** deyin.
+**[Huginn'i indirin (Windows, 64 bit)](https://github.com/Mthndmr16/Ground-Station-Software-Yer-Istasyonu-Yazilimi-/releases/latest/download/Huginn-win-x64.zip)**
+
+Zip'i bir klasöre çıkarın, `Huginn.exe` dosyasını açın ve **Uçuşu başlat** deyin. .NET ya da Office kurmanız
+gerekmez. Uygulama dijital olarak imzalı olmadığı için Windows ilk açılışta uyarı gösterebilir. Yenilikler
+[sürümler sayfasında](https://github.com/Mthndmr16/Ground-Station-Software-Yer-Istasyonu-Yazilimi-/releases).
 
 Kaynaktan ([.NET 10 SDK](https://dotnet.microsoft.com/download) gerekir):
 
@@ -72,4 +76,6 @@ Başka bir değer olduğu gibi gösterilir. Kendi kodlarınızı `FlightPhase.cs
 
 2022'deki özgün WinForms sürümü git geçmişinde duruyor: `git show 375bd88`.
 
-Saira yazı tipi [SIL Open Font License](src/Huginn.App/Assets/Fonts/OFL.txt) ile dağıtılır.
+## Lisans
+
+Huginn [MIT lisansı](LICENSE) ile dağıtılır. Saira yazı tipi [SIL Open Font License](src/Huginn.App/Assets/Fonts/OFL.txt) ile dağıtılır.
