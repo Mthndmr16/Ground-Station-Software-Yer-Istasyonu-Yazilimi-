@@ -253,16 +253,21 @@ public sealed partial class MissionViewModel : ObservableObject, IDisposable
 
     void Receive(string line)
     {
+        var shown = _session.Samples.Count;
         var result = _session.Ingest(line);
         OnPropertyChanged(nameof(Corrupt));
         if (result is not (IngestResult.Accepted or IngestResult.Restarted)) return;
 
-        if (result == IngestResult.Restarted) Rows.Clear();
+        if (result == IngestResult.Restarted)
+        {
+            Rows.Clear();
+            shown = 0;
+        }
         _sincePacket.Restart();
         LinkText = "Sinyal var";
         LinkProblem = false;
-        // Yeniden başlamada, bekletilen ilk paket de doğrulayanla birlikte gelir.
-        foreach (var added in result == IngestResult.Restarted ? _session.Samples.ToArray() : [_session.Last!])
+        // Bekletilen paket, onu doğrulayanla birlikte gelir.
+        foreach (var added in _session.Samples.Skip(shown))
         {
             Rows.Insert(0, added.Packet);
             WriteLog(added.Packet);

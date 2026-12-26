@@ -11,6 +11,7 @@ public sealed class TelemetrySession
 {
     // Bu kadar büyük bir sıçrama kayıp değil, sayacın değişmesi demektir.
     const int MaxCreditableGap = 600;
+    // Bundan büyük her sıçrama, ardından gelen paketle doğrulanana kadar bekletilir.
     const int ConfirmWindow = 5;
 
     readonly List<Sample> _samples = [];
@@ -19,6 +20,7 @@ public sealed class TelemetrySession
     readonly HashSet<FlightPhase> _seen = [];
     TelemetryPacket? _pending;
     int _corruptSinceLast;
+    int _lastMissing;
 
     public IReadOnlyList<Sample> Samples => _samples;
     public Sample? Last => _samples.Count > 0 ? _samples[^1] : null;
@@ -45,35 +47,64 @@ public sealed class TelemetrySession
         if (Last is not { } last) return Accept(packet, IngestResult.Accepted);
 
         var step = packet.PacketNo - last.Packet.PacketNo;
-        if (step is > 0 and <= MaxCreditableGap)
+        if (step is > 0 and <= ConfirmWindow)
         {
             DropPending(last.Packet.PacketNo);
-            // Bozuk gelen paketler zaten sayıldı, bir de kayıp sayılmasın.
-            var missing = Math.Max(0, step - 1 - _corruptSinceLast);
-            if (missing > 0)
-            {
-                Lost += missing;
-                Raise(EventLevel.Warning, missing == 1 ? $"{packet.PacketNo - 1} numaralı paket kayıp" : $"{missing} paket kayıp");
-            }
-            return Accept(packet, IngestResult.Accepted);
+            return AcceptNext(packet);
         }
 
-        // Pakette sağlama toplamı yok: tek bir garip numara bozulma olabilir, ardından gelen paket sürdürürse
-        // uydu gerçekten yeniden başlamıştır.
-        if (_pending is { } first && packet.PacketNo > first.PacketNo && packet.PacketNo - first.PacketNo <= ConfirmWindow)
+        // Pakette sağlama toplamı yok: tek bir garip numara bozulma olabilir, bu yüzden ardından gelen paketin
+        // onu sürdürmesi beklenir.
+        if (_pending is { } first && packet.PacketNo > first.PacketNo)
         {
-            Raise(EventLevel.Warning, $"Paket sayacı {last.Packet.PacketNo} değerinden {first.PacketNo} değerine geçti, uydu yeniden başlamış olabilir");
-            _archive.AddRange(_samples.Select(x => x.Packet));
-            _samples.Clear();
-            _seen.Clear();
-            _pending = null;
-            Accept(first, IngestResult.Accepted);
-            return Accept(packet, IngestResult.Restarted);
+            var jump = first.PacketNo - last.Packet.PacketNo;
+            if (jump > 0 && step <= MaxCreditableGap)
+            {
+                _pending = null;
+                AcceptNext(first);
+                return AcceptNext(packet);
+            }
+            if (packet.PacketNo - first.PacketNo <= ConfirmWindow)
+            {
+                _pending = null;
+                // Sayaç son paketten öncekini sürdürüyorsa uydu yeniden başlamadı, son paketin numarası hatalıydı.
+                if (jump < 0 && _samples.Count > 1 && _samples[^2].Packet.PacketNo is var before && first.PacketNo > before)
+                {
+                    Lost -= _lastMissing;
+                    Raise(EventLevel.Warning, $"Paket no {last.Packet.PacketNo} hatalıydı, sayaç {first.PacketNo} ile sürüyor");
+                    // Aradaki numaralardan biri, hatalı numarayla gelmiş olan pakettir.
+                    CountMissing(first.PacketNo - before - 2, first.PacketNo);
+                    Accept(first, IngestResult.Accepted);
+                    return AcceptNext(packet);
+                }
+                Raise(EventLevel.Warning, $"Paket sayacı {last.Packet.PacketNo} değerinden {first.PacketNo} değerine geçti, uydu yeniden başlamış olabilir");
+                _archive.AddRange(_samples.Select(x => x.Packet));
+                _samples.Clear();
+                _seen.Clear();
+                _lastMissing = 0;
+                Accept(first, IngestResult.Accepted);
+                return Accept(packet, IngestResult.Restarted);
+            }
         }
-        if (step == 0) return IngestResult.Duplicate;
+        if (step == 0 || _pending?.PacketNo == packet.PacketNo) return IngestResult.Duplicate;
         DropPending(last.Packet.PacketNo);
         _pending = packet;
         return IngestResult.Held;
+    }
+
+    IngestResult AcceptNext(TelemetryPacket packet)
+    {
+        CountMissing(packet.PacketNo - Last!.Packet.PacketNo - 1, packet.PacketNo);
+        return Accept(packet, IngestResult.Accepted);
+    }
+
+    /// <summary>Bozuk gelen paketler zaten sayıldı, bir de kayıp sayılmasın.</summary>
+    void CountMissing(int skipped, int nextNo)
+    {
+        _lastMissing = Math.Max(0, skipped - _corruptSinceLast);
+        if (_lastMissing == 0) return;
+        Lost += _lastMissing;
+        Raise(EventLevel.Warning, _lastMissing == 1 ? $"{nextNo - 1} numaralı paket kayıp" : $"{_lastMissing} paket kayıp");
     }
 
     /// <summary>Doğrulanmayan paketi bırakır. Biraz geriden gelen paket yalnızca gecikmiştir, uzaktaki bozuktur.</summary>
