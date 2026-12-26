@@ -35,6 +35,8 @@ dotnet publish src/Huginn.App -c Release -r win-x64 -o publish
 - **Simülasyon:** yükselme, paraşütle iniş, 400 m'de ayrılma, rotorla iniş, 200 m'de 10 saniye askıda kalma
   ve kurtarma. Uçuşu duraklatabilir, 10 kata kadar hızlandırabilirsiniz. Paket kaybı, bozuk paket, GPS ve
   basınç sensörü arızası uçuş sırasında açılıp kapanır.
+- **Üç boyutlu uydu:** duruş, ayrılma ve rotor telemetriye göre canlanır. Ekran kartı gerektirmez, yavaş
+  bilgisayarda çözünürlüğünü kendisi düşürür.
 - **Komutlar:** servo, motor ve video. Simüle uydu bunlara gerçekten uyar: servoyu kilitlerseniz ayrılma
   olmaz, motoru durdurursanız görev yükü hızla düşer.
 - **Kayıt:** her uçuş `Belgeler/Huginn` klasörüne CSV olarak yazılır, yeniden oynatılabilir ve Excel'e aktarılır.

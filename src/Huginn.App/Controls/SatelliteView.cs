@@ -1,14 +1,16 @@
+using System.Diagnostics;
 using System.Numerics;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Avalonia.Media.Immutable;
+using Avalonia.Platform;
+using Huginn.App.Rendering;
 
 namespace Huginn.App.Controls;
 
-/// <summary>
-/// Model uydunun duruşunu üç boyutlu gösterir. Ölçüler 2022 modelinden alınmıştır: silindir gövde,
-/// iki uçta koni, üstte dört kanatlı iki rotor. Ayrılana kadar taşıyıcı kabuğun içindedir.
-/// </summary>
+/// <summary>Model uydunun duruşunu üç boyutlu gösterir. Ayrılana kadar taşıyıcı kabuğun içindedir.</summary>
 public sealed class SatelliteView : AnimatedControl
 {
     public static readonly StyledProperty<double> PitchProperty = AvaloniaProperty.Register<SatelliteView, double>(nameof(Pitch));
@@ -23,141 +25,123 @@ public sealed class SatelliteView : AnimatedControl
     public bool Attached { get => GetValue(AttachedProperty); set => SetValue(AttachedProperty, value); }
     public bool MotorRunning { get => GetValue(MotorRunningProperty); set => SetValue(MotorRunningProperty, value); }
 
-    const int Sides = 20;
-    const float Distance = 58;
-    readonly record struct Face(Vector3[] Points, Color Color, bool TwoSided = false);
-    static readonly Color Light = Color.Parse("#E4E2EE"), Dark = Color.Parse("#4A4762"), Shaft = Color.Parse("#8F8BA6");
-    static readonly Vector3 LightDirection = Vector3.Normalize(new Vector3(0.55f, 0.75f, 0.8f));
-    static readonly Face[] Hull = BuildHull();
+    const float Distance = 58, Tilt = 16, FullSpeed = 620;
+    const int MaxPixels = 450_000;
+    const double RingRadius = 8.6;
+    static readonly SatelliteModel Model = new();
+    static readonly ImmutablePen RingPen = new(Palette.Line, 1), TickPen = new(Palette.Muted, 1), HeadingPen = new(Palette.Payload, 2.5, lineCap: PenLineCap.Round);
+    static readonly IBrush Stage = new RadialGradientBrush
+    {
+        RadiusX = new RelativeScalar(0.62, RelativeUnit.Relative), RadiusY = new RelativeScalar(0.55, RelativeUnit.Relative),
+        GradientStops = [new(Color.Parse("#5038386A"), 0), new(Color.Parse("#242A5A6A"), 0.45), new(Color.Parse("#00161522"), 1)],
+    }.ToImmutable();
 
-    double _pitch, _roll, _yaw, _rotor, _rotorSpeed, _shell = 0;
+    readonly SoftRenderer _renderer = new();
+    // Bir kare ekrana giderken diğerine yazılır.
+    readonly WriteableBitmap?[] _frames = new WriteableBitmap?[2];
+    int _frame;
+    // Yavaş bilgisayarda akıcılık için çözünürlük düşürülür.
+    double _quality = 1, _cost;
+    int _measured;
+    double _pitch, _roll, _yaw, _rotor, _rotorSpeed, _lift, _open;
 
     protected override bool Animate(double dt)
     {
-        var before = (_pitch, _roll, _yaw, _rotor, _shell);
+        var before = (_pitch, _roll, _yaw, _rotor, _lift, _open);
         _pitch = EaseAngle(_pitch, Pitch, dt);
         _roll = EaseAngle(_roll, Roll, dt);
         _yaw = EaseAngle(_yaw, Yaw, dt);
-        _rotorSpeed = Ease(_rotorSpeed, MotorRunning ? 620 : 0, dt, 1.5);
+        _lift = Attached ? 0 : Math.Min(1, _lift + dt / 1.6);
+        // Kabuk uzaklaşırken kanatlar açılır; rotor ancak ondan sonra hızlanır.
+        _open = Attached ? 0 : _lift < 0.45 ? _open : Ease(_open, 1, dt, 3.5);
+        _rotorSpeed = Ease(_rotorSpeed, MotorRunning && _open > 0.8 ? FullSpeed : 0, dt, 1.5);
         _rotor = (_rotor + _rotorSpeed * dt) % 360;
-        _shell = Attached ? 0 : Math.Min(1, _shell + dt / 1.6);
         return Math.Abs(before._pitch - _pitch) + Math.Abs(before._roll - _roll) + Math.Abs(before._yaw - _yaw) +
-               Math.Abs(before._rotor - _rotor) + Math.Abs(before._shell - _shell) > 0.01;
+               Math.Abs(before._rotor - _rotor) + Math.Abs(before._lift - _lift) + Math.Abs(before._open - _open) > 0.002;
     }
 
-    static Face[] BuildHull()
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
-        var faces = new List<Face>();
-        // Şeritler dönüşü görünür kılar.
-        Color Stripe(int i) => i / (Sides / 4) % 2 == 0 ? Light : Palette.PayloadColor;
-        Frustum(faces, 3.5f, 3.5f, -5, 3, Stripe);
-        Frustum(faces, 3.5f, 3.0f, 3, 5, _ => Dark);
-        Frustum(faces, 2.0f, 3.5f, -10, -5, Stripe);
-        Frustum(faces, 0.28f, 0.28f, 5, 9.6f, _ => Shaft);
-        faces.Add(Cap(3.0f, 5, Dark, up: true));
-        faces.Add(Cap(2.0f, -10, Dark, up: false));
-        return [.. faces];
-    }
-
-    static Vector3 Ring(float radius, float y, float i)
-    {
-        var a = i * MathF.Tau / Sides;
-        return new Vector3(radius * MathF.Cos(a), y, radius * MathF.Sin(a));
-    }
-
-    static void Frustum(List<Face> faces, float bottomRadius, float topRadius, float bottom, float top, Func<int, Color> color)
-    {
-        for (var i = 0; i < Sides; i++)
-            faces.Add(new Face([Ring(bottomRadius, bottom, i), Ring(topRadius, top, i), Ring(topRadius, top, i + 1), Ring(bottomRadius, bottom, i + 1)], color(i)));
-    }
-
-    static Face Cap(float radius, float y, Color color, bool up)
-    {
-        var points = Enumerable.Range(0, Sides).Select(i => Ring(radius, y, up ? -i : i)).ToArray();
-        return new Face(points, color);
-    }
-
-    static IEnumerable<Face> Blades(float y, double angle)
-    {
-        for (var i = 0; i < 4; i++)
-        {
-            var spin = Matrix4x4.CreateRotationY((float)((angle + i * 90) * Math.PI / 180));
-            Vector3[] blade = [new(0.3f, y, 0.35f), new(7, y - 0.1f, 0.55f), new(7, y + 0.5f, -0.55f), new(0.3f, y + 0.4f, -0.35f)];
-            yield return new Face([.. blade.Select(p => Vector3.Transform(p, spin))], i % 2 == 0 ? Light : Palette.PayloadColor, TwoSided: true);
-        }
+        base.OnDetachedFromVisualTree(e);
+        for (var i = 0; i < _frames.Length; i++) { _frames[i]?.Dispose(); _frames[i] = null; }
     }
 
     public override void Render(DrawingContext g)
     {
-        g.FillRectangle(Palette.Panel, new Rect(Bounds.Size));
-        var scale = (float)Math.Min(Bounds.Width / 19, Bounds.Height / 27) * Distance;
-        var center = new Point(Bounds.Width / 2, Bounds.Height / 2);
+        var size = Bounds.Size;
+        if (size.Width < 20 || size.Height < 20) return;
+        g.FillRectangle(Stage, new Rect(size));
 
         const float deg = MathF.PI / 180;
+        var view = Matrix4x4.CreateRotationX(Tilt * deg);
         var body = Matrix4x4.CreateRotationY((float)_yaw * deg) * Matrix4x4.CreateRotationX((float)_pitch * deg) * Matrix4x4.CreateRotationZ((float)-_roll * deg);
-        var view = Matrix4x4.CreateRotationX(18 * deg);
-        var world = body * view;
+        var scale = Math.Min(size.Width / 18.6, size.Height / 24.2) * Distance;
 
-        Point Project(Vector3 p)
-        {
-            var k = scale / (Distance - p.Z);
-            return new Point(center.X + p.X * k, center.Y - p.Y * k);
-        }
-
-        void Axis(Vector3 direction)
-        {
-            var pen = new ImmutablePen(Palette.Line, 1);
-            g.DrawLine(pen, Project(Vector3.Transform(-direction, view)), Project(Vector3.Transform(direction, view)));
-        }
-        Axis(new Vector3(16, 0, 0));
-        Axis(new Vector3(0, 16, 0));
-        Axis(new Vector3(0, 0, 16));
-
-        // Kapalıyken kanatlar gövdeye katlı durur; ayrılınca açılır.
-        IEnumerable<Face> faces = Hull;
-        if (_shell > 0.15) faces = faces.Concat(Blades(9.0f, _rotor)).Concat(Blades(7.0f, -_rotor));
-        var offset = Vector3.Zero;
-        Draw(g, faces, world, offset, Project, 1);
-
-        if (_shell >= 1) return;
-        var shell = new List<Face>();
-        Frustum(shell, 4.6f, 4.6f, -11, 11, _ => Palette.CarrierColor);
-        shell.Add(Cap(4.6f, 11, Palette.CarrierColor, true));
-        var lift = Matrix4x4.CreateTranslation(0, (float)(_shell * _shell * 26), 0) * world;
-        Draw(g, shell, lift, offset, Project, 0.34 * (1 - _shell));
+        // Yaw halkası yere paraleldir ve dönmez; gövdenin arkasında ve önünde kalan yarıları ayrı çizilir.
+        DrawRing(g, view, scale, front: false);
+        DrawModel(g, body * view, scale);
+        DrawRing(g, view, scale, front: true);
     }
 
-    static void Draw(DrawingContext g, IEnumerable<Face> faces, Matrix4x4 world, Vector3 offset, Func<Vector3, Point> project, double opacity)
+    void DrawModel(DrawingContext g, Matrix4x4 world, double scale)
     {
-        var visible = new List<(float Depth, Vector3[] Points, Color Color)>();
-        foreach (var face in faces)
-        {
-            var points = Array.ConvertAll(face.Points, p => Vector3.Transform(p, world) + offset);
-            var normal = Vector3.Normalize(Vector3.Cross(points[1] - points[0], points[2] - points[0]));
-            var middle = points.Aggregate(Vector3.Zero, (a, b) => a + b) / points.Length;
-            var toEye = Vector3.Normalize(new Vector3(0, 0, Distance) - middle);
-            if (Vector3.Dot(normal, toEye) < 0)
-            {
-                if (!face.TwoSided) continue;
-                normal = -normal;
-            }
-            var light = 0.42f + 0.58f * Math.Max(0, Vector3.Dot(normal, LightDirection));
-            var c = face.Color;
-            visible.Add((middle.Z, points, new Color((byte)(255 * opacity), (byte)(c.R * light), (byte)(c.G * light), (byte)(c.B * light))));
-        }
+        var size = Bounds.Size;
+        // Düşük çözünürlüklü ekranda da kenarlar keskin olsun diye en az 1,5 kat çizilir.
+        var density = Math.Max(1.5, TopLevel.GetTopLevel(this)?.RenderScaling ?? 1);
+        density = Math.Min(density, Math.Sqrt(MaxPixels / (size.Width * size.Height)));
+        density = Math.Max(1, density * _quality);
+        var pixels = new PixelSize((int)(size.Width * density), (int)(size.Height * density));
 
-        foreach (var (_, points, color) in visible.OrderBy(f => f.Depth))
+        _frame ^= 1;
+        if (_frames[_frame] is not { } frame || frame.PixelSize != pixels)
         {
-            var geometry = new StreamGeometry();
-            using (var path = geometry.Open())
-            {
-                path.BeginFigure(project(points[0]), true);
-                foreach (var p in points.AsSpan(1)) path.LineTo(project(p));
-                path.EndFigure(true);
-            }
-            var brush = new ImmutableSolidColorBrush(color);
-            // İnce kenar çizgisi yüzeyler arasındaki dikiş boşluklarını kapatır.
-            g.DrawGeometry(brush, opacity >= 1 ? new ImmutablePen(brush, 0.7) : null, geometry);
+            _frames[_frame]?.Dispose();
+            _frames[_frame] = frame = new WriteableBitmap(pixels, new Avalonia.Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Premul);
         }
+        var clock = Stopwatch.StartNew();
+        _renderer.Begin(pixels.Width, pixels.Height, (float)(scale * density), Distance);
+        Model.Draw(_renderer, world, (float)_rotor, (float)(_rotorSpeed / FullSpeed), (float)_open, (float)_lift);
+        _renderer.Render();
+        _renderer.CopyTo(frame);
+        AdjustQuality(clock.Elapsed.TotalMilliseconds);
+        using (g.PushRenderOptions(new RenderOptions { BitmapInterpolationMode = BitmapInterpolationMode.HighQuality }))
+            g.DrawImage(frame, new Rect(size));
+    }
+
+    void AdjustQuality(double milliseconds)
+    {
+        // İlk kareler kod derlenirken yavaştır; ölçüme girmez.
+        if (++_measured < 30) return;
+        _cost = _cost == 0 ? milliseconds : _cost + (milliseconds - _cost) * 0.1;
+        var next = _cost > 22 ? Math.Max(0.5, _quality * 0.85) : _cost < 10 ? Math.Min(1, _quality / 0.85) : _quality;
+        if (next == _quality) return;
+        (_quality, _cost, _measured) = (next, 0, 10);
+    }
+
+    void DrawRing(DrawingContext g, Matrix4x4 view, double scale, bool front)
+    {
+        const double level = -6.2;
+        Point At(double degrees, double radius)
+        {
+            var (sin, cos) = Math.SinCos(degrees * Math.PI / 180);
+            var p = Vector3.Transform(new Vector3((float)(sin * radius), (float)level, (float)(cos * radius)), view);
+            var k = scale / (Distance - p.Z);
+            return new Point(Bounds.Width / 2 + p.X * k, Bounds.Height / 2 - p.Y * k);
+        }
+        // Ön yarı -90° ile 90° arasıdır.
+        static bool IsFront(double a) => Math.Cos(a * Math.PI / 180) >= 0;
+        var start = front ? -90 : 90;
+        var geometry = new StreamGeometry();
+        using (var path = geometry.Open())
+        {
+            path.BeginFigure(At(start, RingRadius), false);
+            for (var a = 3; a <= 180; a += 3) path.LineTo(At(start + a, RingRadius));
+            path.EndFigure(false);
+        }
+        g.DrawGeometry(null, RingPen, geometry);
+        for (var a = 0; a < 360; a += 15)
+            if (IsFront(a) == front) g.DrawLine(a % 90 == 0 ? TickPen : RingPen, At(a, RingRadius), At(a, RingRadius - (a % 90 == 0 ? 0.9 : 0.45)));
+        for (var a = _yaw - 9; a < _yaw + 9; a += 3)
+            if (IsFront(a + 1.5) == front) g.DrawLine(HeadingPen, At(a, RingRadius), At(a + 3, RingRadius));
     }
 }

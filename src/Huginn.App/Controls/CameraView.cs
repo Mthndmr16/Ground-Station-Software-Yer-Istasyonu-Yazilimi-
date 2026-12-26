@@ -58,11 +58,12 @@ public sealed class CameraView : AnimatedControl
     public override void Render(DrawingContext g)
     {
         var size = Bounds.Size;
-        g.FillRectangle(Palette.Ground, new Rect(size));
+        g.FillRectangle(Active ? Palette.Ground : Palette.Panel, new Rect(size));
         if (!Active)
         {
             var text = Palette.Text("Görüntü uçuşla birlikte başlar", 13, Palette.Muted);
             g.DrawText(text, new Point((size.Width - text.Width) / 2, (size.Height - text.Height) / 2));
+            DrawTitle(g);
             return;
         }
 
@@ -99,6 +100,14 @@ public sealed class CameraView : AnimatedControl
 
         var note = Palette.Text("Telemetriden canlandırma, gerçek görüntü değil", 11, Palette.Ink);
         g.FillRectangle(new ImmutableSolidColorBrush(Palette.GroundColor, 0.75), new Rect(0, size.Height - 24, size.Width, 24));
-        g.DrawText(note, new Point(10, size.Height - 12 - note.Height / 2));
+        g.DrawText(note, new Point(12, size.Height - 12 - note.Height / 2));
+        DrawTitle(g);
+    }
+
+    static void DrawTitle(DrawingContext g)
+    {
+        var title = Palette.Text("Kamera", 13, Palette.Ink, FontWeight.Medium);
+        g.DrawRectangle(new ImmutableSolidColorBrush(Palette.GroundColor, 0.75), null, new Rect(8, 8, title.Width + 16, title.Height + 6), 6, 6);
+        g.DrawText(title, new Point(16, 11));
     }
 }
