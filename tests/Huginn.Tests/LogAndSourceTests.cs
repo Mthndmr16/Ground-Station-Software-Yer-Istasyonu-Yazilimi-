@@ -38,6 +38,46 @@ public sealed class LogAndSourceTests : IDisposable
         Assert.NotEqual(a.FilePath, b.FilePath);
     }
 
+    /// <summary>Dolu diski canlandırır: yazma yarıda kesilir, satırın bir kısmı dosyaya iner.</summary>
+    sealed class FullDisk(string path, FileMode mode, Func<bool> full) : FileStream(path, mode, FileAccess.Write, FileShare.Read, 0)
+    {
+        public override void Write(ReadOnlySpan<byte> buffer)
+        {
+            if (!full()) { base.Write(buffer); return; }
+            base.Write(buffer[..(buffer.Length / 2)]);
+            throw new IOException("Disk dolu");
+        }
+    }
+
+    [Fact]
+    public void A_write_failure_mid_flight_loses_and_garbles_nothing()
+    {
+        var full = false;
+        var packets = Enumerable.Range(1, 4).Select(i =>
+        {
+            TelemetryParser.TryParse(TelemetryTests.Line(i), out var p, out _);
+            return p!;
+        }).ToArray();
+        using var log = new FlightLog(_dir, DateTime.Now, (path, mode) => new FullDisk(path, mode, () => full));
+        log.Append(packets[0]);
+        Assert.Null(log.Failure);
+
+        full = true;
+        log.Append(packets[1]);
+        log.Append(packets[2]);
+        log.Reject("bozuk*satır");
+        Assert.Equal("Disk dolu", log.Failure?.Message);
+        Assert.Equal(3, log.Waiting);
+
+        full = false;
+        log.Append(packets[3]);
+        Assert.Null(log.Failure);
+        Assert.Equal(0, log.Waiting);
+        log.Dispose();
+        Assert.Equal(packets.Select(TelemetryParser.ToLine), FlightLog.ReadLines(log.FilePath));
+        Assert.EndsWith("\tbozuk*satır", Assert.Single(File.ReadAllLines(log.RejectedPath)));
+    }
+
     [Fact]
     public void Reading_an_unrelated_file_explains_itself()
     {

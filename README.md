@@ -34,6 +34,10 @@ dotnet publish src/Huginn.App -c Release -r win-x64 -o publish
 - **Komutlar:** servo, motor ve video. Simüle uydu bunlara gerçekten uyar: servoyu kilitlerseniz ayrılma
   olmaz, motoru durdurursanız görev yükü hızla düşer.
 - **Kayıt:** her uçuş `Belgeler/Huginn` klasörüne CSV olarak yazılır, yeniden oynatılabilir ve Excel'e aktarılır.
+  Disk yazmayı reddederse satırlar bekletilir ve her pakette yeniden denenir. Bozuk satırlar ile paket numarası
+  beklenmedik olanlar, ham halleriyle aynı addaki `-bozuk.txt` dosyasında saklanır.
+- **Bağlantı uyarıları:** sinyal kesilirse ya da bağlandıktan sonra 5 saniye içinde geçerli paket gelmezse
+  olası nedeniyle birlikte bildirilir.
 
 Kamera paneli telemetriden üretilen bir canlandırmadır, gerçek video değildir. Harita karoları
 OpenStreetMap'ten iner ve saklanır; internet yokken konum izi haritasız çizilir.
