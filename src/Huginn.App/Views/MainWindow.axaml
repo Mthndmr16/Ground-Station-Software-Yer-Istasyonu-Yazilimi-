@@ -6,106 +6,123 @@
         x:Class="Huginn.App.Views.MainWindow" x:DataType="vm:MissionViewModel"
         Title="Huginn Yer İstasyonu" Icon="/Assets/logo.png"
         Width="1600" Height="900" MinWidth="1240" MinHeight="700" WindowState="Maximized">
-  <Grid RowDefinitions="Auto,Auto,*" RowSpacing="1">
+  <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="8" Margin="8">
 
     <!-- Üst çubuk -->
-    <Border Classes="panel" Padding="14,8">
-      <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="24">
-        <StackPanel Orientation="Horizontal" Spacing="10">
-          <Image Source="/Assets/logo.png" Width="44" Height="44" RenderOptions.BitmapInterpolationMode="HighQuality"/>
-          <StackPanel VerticalAlignment="Center">
-            <TextBlock Text="Huginn" FontSize="19" FontWeight="SemiBold" LineHeight="25"/>
-            <TextBlock Text="Yer istasyonu" Classes="muted" FontSize="12" LineHeight="15"/>
-          </StackPanel>
+    <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="18" Margin="6,0,0,0">
+      <StackPanel Orientation="Horizontal" Spacing="10">
+        <Image Source="/Assets/logo.png" Width="42" Height="42" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+        <StackPanel VerticalAlignment="Center">
+          <TextBlock Text="Huginn" FontSize="20" FontWeight="SemiBold" LineHeight="28"/>
+          <TextBlock Text="Yer istasyonu" Classes="muted" FontSize="12" LineHeight="15"/>
         </StackPanel>
+      </StackPanel>
 
-        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="22" VerticalAlignment="Center">
-          <StackPanel><TextBlock Text="Görev süresi" Classes="muted" FontSize="11"/><TextBlock Text="{Binding MissionTime}" Classes="value"/></StackPanel>
-          <StackPanel><TextBlock Text="Paket no" Classes="muted" FontSize="11"/><TextBlock Text="{Binding PacketText}" Classes="value" MinWidth="36"/></StackPanel>
-          <StackPanel><TextBlock Text="Kayıp" Classes="muted" FontSize="11"/><TextBlock Text="{Binding Lost}" Classes="value" MinWidth="28"/></StackPanel>
-          <StackPanel><TextBlock Text="Bozuk" Classes="muted" FontSize="11"/><TextBlock Text="{Binding Corrupt}" Classes="value" MinWidth="28"/></StackPanel>
-          <StackPanel><TextBlock Text="Bağlantı" Classes="muted" FontSize="11"/>
-            <TextBlock Name="LinkLabel" Text="{Binding LinkText}" Classes="value" Classes.problem="{Binding LinkProblem}">
-              <TextBlock.Styles><Style Selector="TextBlock.problem"><Setter Property="Foreground" Value="{StaticResource Critical}"/></Style></TextBlock.Styles>
-            </TextBlock></StackPanel>
+      <Border Grid.Column="1" Classes="link" Classes.live="{Binding IsConnected}" Classes.problem="{Binding LinkProblem}" VerticalAlignment="Center">
+        <StackPanel Orientation="Horizontal" Spacing="9">
+          <Ellipse VerticalAlignment="Center"/>
+          <TextBlock Name="LinkLabel" Text="{Binding LinkText}" FontWeight="Medium" FontFeatures="tnum" VerticalAlignment="Center"/>
         </StackPanel>
+      </Border>
 
-        <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-          <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsSerial}" IsEnabled="{Binding CanChooseSource}">
-            <ComboBox ItemsSource="{Binding Ports}" SelectedItem="{Binding SelectedPort}" PlaceholderText="Port yok" MinWidth="100" ToolTip.Tip="Seri port"/>
-            <Button Content="Yenile" Command="{Binding RefreshPortsCommand}"/>
-            <ComboBox ItemsSource="{Binding BaudRates}" SelectedItem="{Binding BaudRate}" ToolTip.Tip="Baud hızı"/>
-          </StackPanel>
-          <Button IsVisible="{Binding IsReplay}" IsEnabled="{Binding CanChooseSource}" Click="OpenReplay" MaxWidth="230">
-            <TextBlock Text="{Binding ReplayName, TargetNullValue='', Converter={x:Static vm:Converters.ReplayLabel}}" TextTrimming="CharacterEllipsis"/>
+      <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+        <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsSerial}" IsEnabled="{Binding CanChooseSource}">
+          <ComboBox ItemsSource="{Binding Ports}" SelectedItem="{Binding SelectedPort}" PlaceholderText="Port yok" MinWidth="100" ToolTip.Tip="Seri port"/>
+          <Button Command="{Binding RefreshPortsCommand}" ToolTip.Tip="Portları yenile" AutomationProperties.Name="Portları yenile" Padding="10,6"><Path Classes="icon" Data="{StaticResource IconRefresh}"/></Button>
+          <ComboBox ItemsSource="{Binding BaudRates}" SelectedItem="{Binding BaudRate}" ToolTip.Tip="Baud hızı"/>
+        </StackPanel>
+        <Button IsVisible="{Binding IsReplay}" IsEnabled="{Binding CanChooseSource}" Click="OpenReplay" MaxWidth="230">
+          <StackPanel Orientation="Horizontal" Spacing="8"><Path Classes="icon" Data="{StaticResource IconFolder}"/>
+            <TextBlock Text="{Binding ReplayName, TargetNullValue='', Converter={x:Static vm:Converters.ReplayLabel}}" TextTrimming="CharacterEllipsis" MaxWidth="170"/></StackPanel>
+        </Button>
+        <ListBox Classes="segments" ItemsSource="{Binding SourceNames}" SelectedIndex="{Binding SourceIndex}" SelectionMode="AlwaysSelected" IsEnabled="{Binding CanChooseSource}"
+                 ToolTip.Tip="Veri kaynağı" AutomationProperties.Name="Veri kaynağı"/>
+        <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding !IsSerial}">
+          <ListBox Classes="segments narrow" ItemsSource="{Binding Speeds}" SelectedItem="{Binding Speed}" SelectionMode="AlwaysSelected" ToolTip.Tip="Oynatma hızı" AutomationProperties.Name="Oynatma hızı">
+            <ListBox.ItemTemplate><DataTemplate x:DataType="x:Double"><TextBlock Text="{Binding StringFormat='{}{0}×'}"/></DataTemplate></ListBox.ItemTemplate>
+          </ListBox>
+          <Button Command="{Binding TogglePauseCommand}" ToolTip.Tip="{Binding PauseLabel}" AutomationProperties.Name="{Binding PauseLabel}" Padding="10,6">
+            <Panel><Path Classes="icon" Data="{StaticResource IconPause}" IsVisible="{Binding !Paused}"/><Path Classes="icon" Data="{StaticResource IconPlay}" IsVisible="{Binding Paused}"/></Panel>
           </Button>
-          <ComboBox ItemsSource="{Binding SourceNames}" SelectedIndex="{Binding SourceIndex}" IsEnabled="{Binding CanChooseSource}" ToolTip.Tip="Veri kaynağı" MinWidth="118"/>
-          <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding !IsSerial}">
-            <ComboBox ItemsSource="{Binding Speeds}" SelectedItem="{Binding Speed}" ToolTip.Tip="Oynatma hızı">
-              <ComboBox.ItemTemplate><DataTemplate x:DataType="x:Double"><TextBlock Text="{Binding StringFormat='{}{0}×'}"/></DataTemplate></ComboBox.ItemTemplate>
-            </ComboBox>
-            <Button Content="{Binding PauseLabel}" Command="{Binding TogglePauseCommand}" MinWidth="86"/>
-          </StackPanel>
-          <Button Classes="primary" Content="{Binding PrimaryLabel}" Command="{Binding ToggleConnectionCommand}" MinWidth="124"/>
         </StackPanel>
-      </Grid>
-    </Border>
+        <Button Classes="primary" Classes.live="{Binding IsConnected}" Command="{Binding ToggleConnectionCommand}" MinWidth="142">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Panel><Path Classes="icon" Data="{StaticResource IconPlay}" IsVisible="{Binding !IsConnected}"/><Path Classes="icon" Data="{StaticResource IconStop}" IsVisible="{Binding IsConnected}"/></Panel>
+            <TextBlock Text="{Binding PrimaryLabel}"/>
+          </StackPanel>
+        </Button>
+      </StackPanel>
+    </Grid>
 
     <!-- Uyarı satırı -->
-    <Border Grid.Row="1" Background="{StaticResource Raised}" Padding="14,6" IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}">
+    <Border Grid.Row="1" Background="#2B2214" BorderBrush="{StaticResource Warning}" BorderThickness="1" CornerRadius="10" Padding="14,6,8,6" IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}">
       <DockPanel>
-        <Button DockPanel.Dock="Right" Content="Kapat" Command="{Binding DismissNoticeCommand}"/>
-        <TextBlock Text="{Binding Notice}" Foreground="{StaticResource Warning}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+        <Button DockPanel.Dock="Right" Classes="tool" Command="{Binding DismissNoticeCommand}" ToolTip.Tip="Kapat" AutomationProperties.Name="Uyarıyı kapat"><Path Classes="icon small" Data="{StaticResource IconClose}"/></Button>
+        <TextBlock Text="{Binding Notice}" Foreground="#FFD79A" VerticalAlignment="Center" TextWrapping="Wrap"/>
       </DockPanel>
     </Border>
 
-    <Grid Grid.Row="2" ColumnDefinitions="290,*,370" RowDefinitions="*,206" ColumnSpacing="1" RowSpacing="1">
+    <!-- Görev şeridi: süre, aşamalar, paket sayaçları -->
+    <Border Grid.Row="2" Classes="panel" Padding="16,8,16,9">
+      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="26">
+        <StackPanel VerticalAlignment="Center">
+          <TextBlock Text="Görev süresi" Classes="muted" FontSize="12"/>
+          <TextBlock Text="{Binding MissionTime}" FontSize="26" FontWeight="Medium" FontFeatures="tnum" LineHeight="34"/>
+        </StackPanel>
+        <ItemsControl Grid.Column="1" Classes="phases" ItemsSource="{Binding Steps}" VerticalAlignment="Center">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:PhaseStep">
+              <Grid Classes="phase" Classes.done="{Binding Done}" Classes.active="{Binding Active}" RowDefinitions="Auto,Auto" ColumnDefinitions="Auto,*" RowSpacing="6">
+                <Ellipse Classes="node"/>
+                <Rectangle Grid.Column="1" Classes="rail" VerticalAlignment="Center" Margin="4,0"/>
+                <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding Name}" TextTrimming="CharacterEllipsis" Margin="0,0,6,0"/>
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="18" VerticalAlignment="Center">
+          <StackPanel><TextBlock Text="Paket no" Classes="muted" FontSize="12"/><TextBlock Text="{Binding PacketText}" Classes="value" MinWidth="44"/></StackPanel>
+          <StackPanel><TextBlock Text="Kayıp" Classes="muted" FontSize="12"/><TextBlock Text="{Binding Lost}" Classes="value" MinWidth="30"/></StackPanel>
+          <StackPanel><TextBlock Text="Bozuk" Classes="muted" FontSize="12"/><TextBlock Text="{Binding Corrupt}" Classes="value" MinWidth="30"/></StackPanel>
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <Grid Grid.Row="3" ColumnDefinitions="310,*,350" ColumnSpacing="8" RowSpacing="8">
+      <!-- Alçak pencerede önce tablo daralır, grafikler okunur kalır. -->
+      <Grid.RowDefinitions><RowDefinition Height="10*"/><RowDefinition Height="3.6*" MaxHeight="200"/></Grid.RowDefinitions>
       <!-- Sol: duruş ve kamera -->
-      <Grid RowDefinitions="3*,2*" RowSpacing="1">
-        <Border Classes="panel">
-          <Grid RowDefinitions="Auto,*,Auto">
-            <TextBlock Text="Duruş" Classes="title" Margin="14,10,14,0"/>
-            <c:SatelliteView Grid.Row="1" Margin="4,0"
+      <Grid RowDefinitions="11*,4*" RowSpacing="8">
+        <Border Classes="panel" ClipToBounds="True">
+          <Panel>
+            <c:SatelliteView Margin="0,14,0,56"
                              Pitch="{Binding Latest.Packet.Pitch, FallbackValue=0}" Roll="{Binding Latest.Packet.Roll, FallbackValue=0}"
                              Yaw="{Binding Latest.Packet.Yaw, FallbackValue=0}" Attached="{Binding Attached}" MotorRunning="{Binding MotorRunning}"/>
-            <UniformGrid Grid.Row="2" Columns="4" Margin="14,4,4,10">
-              <StackPanel><TextBlock Text="Pitch" Classes="muted" FontSize="11"/><TextBlock Text="{Binding PitchText}" Classes="value"/></StackPanel>
-              <StackPanel><TextBlock Text="Roll" Classes="muted" FontSize="11"/><TextBlock Text="{Binding RollText}" Classes="value"/></StackPanel>
-              <StackPanel><TextBlock Text="Yaw" Classes="muted" FontSize="11"/><TextBlock Text="{Binding YawText}" Classes="value"/></StackPanel>
-              <StackPanel><TextBlock Text="Dönüş" Classes="muted" FontSize="11"/><TextBlock Text="{Binding TurnsText}" Classes="value"/></StackPanel>
+            <TextBlock Text="Duruş" Classes="title" Margin="14,11,14,0" VerticalAlignment="Top"/>
+            <UniformGrid Columns="4" Margin="14,0,4,10" VerticalAlignment="Bottom">
+              <StackPanel><TextBlock Text="Pitch" Classes="muted" FontSize="12"/><TextBlock Text="{Binding PitchText}" Classes="value" MinWidth="30"/></StackPanel>
+              <StackPanel><TextBlock Text="Roll" Classes="muted" FontSize="12"/><TextBlock Text="{Binding RollText}" Classes="value" MinWidth="30"/></StackPanel>
+              <StackPanel><TextBlock Text="Yaw" Classes="muted" FontSize="12"/><TextBlock Text="{Binding YawText}" Classes="value" MinWidth="30"/></StackPanel>
+              <StackPanel><TextBlock Text="Dönüş" Classes="muted" FontSize="12"/><TextBlock Text="{Binding TurnsText}" Classes="value" MinWidth="30"/></StackPanel>
             </UniformGrid>
-          </Grid>
+          </Panel>
         </Border>
-        <Border Grid.Row="1" Classes="panel">
-          <DockPanel>
-            <TextBlock DockPanel.Dock="Top" Text="Kamera" Classes="title" Margin="14,10,14,8"/>
-            <c:CameraView Active="{Binding HasData}" Altitude="{Binding PayloadAltitude}" Yaw="{Binding Latest.Packet.Yaw, FallbackValue=0}"
-                          Latitude="{Binding Latest.Packet.Payload.Latitude, FallbackValue=0}" Longitude="{Binding Latest.Packet.Payload.Longitude, FallbackValue=0}"/>
-          </DockPanel>
+        <Border Grid.Row="1" Classes="panel" ClipToBounds="True">
+          <c:CameraView Active="{Binding HasData}" Altitude="{Binding PayloadAltitude}" Yaw="{Binding Latest.Packet.Yaw, FallbackValue=0}"
+                        Latitude="{Binding Latest.Packet.Payload.Latitude, FallbackValue=0}" Longitude="{Binding Latest.Packet.Payload.Longitude, FallbackValue=0}"/>
         </Border>
       </Grid>
 
-      <!-- Orta: aşamalar ve grafikler -->
-      <Grid Grid.Column="1" RowDefinitions="Auto,5*,3*,3*" RowSpacing="1">
-        <Border Classes="panel" Padding="14,12,8,10">
-          <ItemsControl ItemsSource="{Binding Steps}">
-            <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:PhaseStep">
-                <Border Classes="phase" Classes.done="{Binding Done}" Classes.active="{Binding Active}">
-                  <TextBlock Text="{Binding Name}" FontSize="12" TextTrimming="CharacterEllipsis"/>
-                </Border>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </Border>
-        <c:TimeChart x:Name="AltitudeChart" Grid.Row="1" Samples="{Binding Samples}" HoverSeconds="{Binding HoverSeconds}"/>
-        <Grid Grid.Row="2" ColumnDefinitions="*,*,*" ColumnSpacing="1">
+      <!-- Orta: grafikler -->
+      <Grid Grid.Column="1" RowDefinitions="5*,3*,3*" RowSpacing="8">
+        <c:TimeChart x:Name="AltitudeChart" Samples="{Binding Samples}" HoverSeconds="{Binding HoverSeconds}"/>
+        <Grid Grid.Row="1" ColumnDefinitions="*,*,*" ColumnSpacing="8">
           <c:TimeChart x:Name="PressureChart" Samples="{Binding Samples}" HoverSeconds="{Binding HoverSeconds}"/>
           <c:TimeChart x:Name="DifferenceChart" Grid.Column="1" Samples="{Binding Samples}" HoverSeconds="{Binding HoverSeconds}"/>
           <c:TimeChart x:Name="SpeedChart" Grid.Column="2" Samples="{Binding Samples}" HoverSeconds="{Binding HoverSeconds}"/>
         </Grid>
-        <Grid Grid.Row="3" ColumnDefinitions="*,*,*" ColumnSpacing="1">
+        <Grid Grid.Row="2" ColumnDefinitions="*,*,*" ColumnSpacing="8">
           <c:TimeChart x:Name="TemperatureChart" Samples="{Binding Samples}" HoverSeconds="{Binding HoverSeconds}"/>
           <c:TimeChart x:Name="BatteryChart" Grid.Column="1" Samples="{Binding Samples}" HoverSeconds="{Binding HoverSeconds}"/>
           <c:TimeChart x:Name="TurnsChart" Grid.Column="2" Samples="{Binding Samples}" HoverSeconds="{Binding HoverSeconds}"/>
@@ -113,60 +130,69 @@
       </Grid>
 
       <!-- Sağ: harita, komutlar, koşullar -->
-      <Grid Grid.Column="2" Grid.RowSpan="2" RowDefinitions="*,Auto,Auto" RowSpacing="1">
-        <Border Classes="panel">
-          <DockPanel>
-            <DockPanel DockPanel.Dock="Top" Margin="14,6,8,6">
-              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4">
-                <ToggleButton Content="Takip et" IsChecked="{Binding #Map.Follow}" ToolTip.Tip="Haritayı görev yükünde ortala"/>
-                <Button Content="−" Click="ZoomOut" ToolTip.Tip="Uzaklaş" MinWidth="34" Padding="6,4"/>
-                <Button Content="+" Click="ZoomIn" ToolTip.Tip="Yakınlaş" MinWidth="34" Padding="6,4"/>
-              </StackPanel>
-              <TextBlock Text="Konum" Classes="title" VerticalAlignment="Center"/>
-            </DockPanel>
+      <Grid Grid.Column="2" Grid.RowSpan="2" RowDefinitions="*,Auto,Auto" RowSpacing="8">
+        <Border Classes="panel" ClipToBounds="True">
+          <Panel>
             <c:MapView x:Name="Map" Samples="{Binding Samples}"/>
-          </DockPanel>
+            <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="10">
+              <ToggleButton Classes="tool" IsChecked="{Binding #Map.Follow}" ToolTip.Tip="Haritayı görev yükünde ortala" Padding="10,4">
+                <StackPanel Orientation="Horizontal" Spacing="7"><Path Classes="icon" Data="{StaticResource IconTarget}"/><TextBlock Text="Takip et"/></StackPanel>
+              </ToggleButton>
+              <Button Classes="tool" Click="ZoomOut" ToolTip.Tip="Uzaklaş" AutomationProperties.Name="Uzaklaş"><Path Classes="icon small" Data="{StaticResource IconMinus}"/></Button>
+              <Button Classes="tool" Click="ZoomIn" ToolTip.Tip="Yakınlaş" AutomationProperties.Name="Yakınlaş"><Path Classes="icon small" Data="{StaticResource IconPlus}"/></Button>
+            </StackPanel>
+          </Panel>
         </Border>
 
-        <Border Grid.Row="1" Classes="panel" Padding="14,10,14,12">
-          <StackPanel Spacing="8">
+        <Border Grid.Row="1" Classes="panel" Padding="14,11,14,12">
+          <StackPanel Spacing="9">
             <TextBlock Text="Uyduya komut" Classes="title"/>
-            <Grid ColumnDefinitions="64,*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="6" RowSpacing="6">
-              <TextBlock Text="Servo" VerticalAlignment="Center"/>
-              <Button Grid.Column="1" Content="Kilitle" Command="{Binding SendCommand}" CommandParameter="!" HorizontalAlignment="Stretch" ToolTip.Tip="Ayrılmayı engeller"/>
-              <Button Grid.Column="2" Content="Aç ve ayır" Command="{Binding SendCommand}" CommandParameter="@" HorizontalAlignment="Stretch" ToolTip.Tip="İnişte görev yükünü taşıyıcıdan ayırır"/>
-              <TextBlock Grid.Row="1" Text="Motor" VerticalAlignment="Center"/>
-              <Button Grid.Row="1" Grid.Column="1" Content="Çalıştır" Command="{Binding SendCommand}" CommandParameter="%" HorizontalAlignment="Stretch"/>
-              <Button Grid.Row="1" Grid.Column="2" Content="Durdur" Command="{Binding SendCommand}" CommandParameter="&amp;" HorizontalAlignment="Stretch"/>
-              <TextBlock Grid.Row="2" Text="Video" VerticalAlignment="Center"/>
-              <Button Grid.Row="2" Grid.Column="1" Content="Gönder" Command="{Binding SendCommand}" CommandParameter="?" HorizontalAlignment="Stretch"/>
+            <Grid ColumnDefinitions="52,*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="8">
+              <TextBlock Text="Servo" Classes="muted" VerticalAlignment="Center"/>
+              <Button Grid.Column="1" Classes="command" Command="{Binding SendCommand}" CommandParameter="!" ToolTip.Tip="Ayrılmayı engeller">
+                <StackPanel Orientation="Horizontal" Spacing="9"><Path Classes="icon" Data="{StaticResource IconLock}"/><TextBlock Text="Kilitle"/></StackPanel>
+              </Button>
+              <Button Grid.Column="2" Classes="command caution" Command="{Binding SendCommand}" CommandParameter="@" ToolTip.Tip="İnişte görev yükünü taşıyıcıdan ayırır">
+                <StackPanel Orientation="Horizontal" Spacing="9"><Path Classes="icon" Data="{StaticResource IconSeparate}"/><TextBlock Text="Aç ve ayır"/></StackPanel>
+              </Button>
+              <TextBlock Grid.Row="1" Text="Motor" Classes="muted" VerticalAlignment="Center"/>
+              <Button Grid.Row="1" Grid.Column="1" Classes="command" Command="{Binding SendCommand}" CommandParameter="%">
+                <StackPanel Orientation="Horizontal" Spacing="9"><Path Classes="icon" Data="{StaticResource IconRotor}"/><TextBlock Text="Çalıştır"/></StackPanel>
+              </Button>
+              <Button Grid.Row="1" Grid.Column="2" Classes="command caution" Command="{Binding SendCommand}" CommandParameter="&amp;" ToolTip.Tip="Rotor durursa görev yükü hızla düşer">
+                <StackPanel Orientation="Horizontal" Spacing="9"><Path Classes="icon" Data="{StaticResource IconPower}"/><TextBlock Text="Durdur"/></StackPanel>
+              </Button>
+              <TextBlock Grid.Row="2" Text="Video" Classes="muted" VerticalAlignment="Center"/>
+              <Button Grid.Row="2" Grid.Column="1" Classes="command" Command="{Binding SendCommand}" CommandParameter="?">
+                <StackPanel Orientation="Horizontal" Spacing="9"><Path Classes="icon" Data="{StaticResource IconSend}"/><TextBlock Text="Gönder"/></StackPanel>
+              </Button>
               <TextBlock Grid.Row="2" Grid.Column="2" Text="{Binding VideoText}" Classes="muted" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center"/>
             </Grid>
             <TextBlock Text="{Binding LastCommand}" Classes="muted" FontSize="12" TextWrapping="Wrap"/>
           </StackPanel>
         </Border>
 
-        <Border Grid.Row="2" Classes="panel" Padding="14,10,14,10" IsVisible="{Binding IsSimulation}">
-          <StackPanel Spacing="4">
+        <Border Grid.Row="2" Classes="panel" Padding="14,11,14,12" IsVisible="{Binding IsSimulation}">
+          <StackPanel Spacing="6">
             <TextBlock Text="Simülasyon koşulları" Classes="title"/>
-            <Grid ColumnDefinitions="100,*,40" RowDefinitions="34,34">
-              <TextBlock Text="Paket kaybı" VerticalAlignment="Center"/>
-              <Slider Grid.Column="1" Maximum="50" Value="{Binding PacketLossPercent}" VerticalAlignment="Center" Margin="0,-6"/>
-              <TextBlock Grid.Column="2" Text="{Binding LossText}" VerticalAlignment="Center" HorizontalAlignment="Right"/>
-              <TextBlock Grid.Row="1" Text="Bozuk paket" VerticalAlignment="Center"/>
-              <Slider Grid.Row="1" Grid.Column="1" Maximum="50" Value="{Binding CorruptionPercent}" VerticalAlignment="Center" Margin="0,-6"/>
-              <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding CorruptionText}" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+            <Grid ColumnDefinitions="92,*,40" RowDefinitions="32,32">
+              <TextBlock Text="Paket kaybı" Classes="muted" VerticalAlignment="Center"/>
+              <Slider Grid.Column="1" Maximum="50" Value="{Binding PacketLossPercent}" VerticalAlignment="Center" Margin="0,-6" AutomationProperties.Name="Paket kaybı"/>
+              <TextBlock Grid.Column="2" Text="{Binding LossText}" FontFeatures="tnum" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+              <TextBlock Grid.Row="1" Text="Bozuk paket" Classes="muted" VerticalAlignment="Center"/>
+              <Slider Grid.Row="1" Grid.Column="1" Maximum="50" Value="{Binding CorruptionPercent}" VerticalAlignment="Center" Margin="0,-6" AutomationProperties.Name="Bozuk paket"/>
+              <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding CorruptionText}" FontFeatures="tnum" VerticalAlignment="Center" HorizontalAlignment="Right"/>
             </Grid>
-            <StackPanel Orientation="Horizontal" Spacing="18">
-              <CheckBox Content="GPS arızası" IsChecked="{Binding GpsFailure}"/>
-              <CheckBox Content="Basınç sensörü arızası" IsChecked="{Binding PressureFailure}"/>
-            </StackPanel>
+            <UniformGrid Rows="1" ColumnSpacing="8">
+              <ToggleButton Classes="fault" IsChecked="{Binding GpsFailure}"><StackPanel Orientation="Horizontal" Spacing="8"><Ellipse VerticalAlignment="Center"/><TextBlock Text="GPS arızası"/></StackPanel></ToggleButton>
+              <ToggleButton Classes="fault" IsChecked="{Binding PressureFailure}" ToolTip.Tip="Basınç sensörü arızası"><StackPanel Orientation="Horizontal" Spacing="8"><Ellipse VerticalAlignment="Center"/><TextBlock Text="Basınç arızası"/></StackPanel></ToggleButton>
+            </UniformGrid>
           </StackPanel>
         </Border>
       </Grid>
 
       <!-- Alt: tablo ve olaylar -->
-      <Border Grid.Row="1" Grid.ColumnSpan="2" Classes="panel">
+      <Border Grid.Row="1" Grid.ColumnSpan="2" Classes="panel" ClipToBounds="True">
         <Grid>
           <TabControl Padding="0">
             <TabItem Header="Telemetri">
@@ -188,9 +214,13 @@
               </ListBox>
             </TabItem>
           </TabControl>
-          <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,3,14,0">
-            <Button Content="Excel'e aktar" Click="ExportExcel" IsEnabled="{Binding HasData}" MinHeight="28" Padding="12,3"/>
-            <Button Content="Kayıt klasörünü aç" Click="OpenLogs" MinHeight="28" Padding="12,3"/>
+          <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,7,10,0">
+            <Button Classes="compact" Click="ExportExcel" IsEnabled="{Binding HasData}">
+              <StackPanel Orientation="Horizontal" Spacing="8"><Path Classes="icon" Data="{StaticResource IconTable}"/><TextBlock Text="Excel'e aktar"/></StackPanel>
+            </Button>
+            <Button Classes="compact" Click="OpenLogs">
+              <StackPanel Orientation="Horizontal" Spacing="8"><Path Classes="icon" Data="{StaticResource IconFolder}"/><TextBlock Text="Kayıt klasörünü aç"/></StackPanel>
+            </Button>
           </StackPanel>
         </Grid>
       </Border>

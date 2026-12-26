@@ -4,22 +4,59 @@
   <Application.Resources>
     <FontFamily x:Key="AppFont">avares://Huginn/Assets/Fonts#Saira</FontFamily>
     <!-- Kuzgun tüyünün petrol ve mor yansımaları: görev yükü ve taşıyıcı -->
-    <SolidColorBrush x:Key="Ground" Color="#15141D"/>
-    <SolidColorBrush x:Key="Panel" Color="#1C1B27"/>
-    <SolidColorBrush x:Key="Raised" Color="#292838"/>
-    <SolidColorBrush x:Key="RaisedHover" Color="#353348"/>
-    <SolidColorBrush x:Key="Line" Color="#34324A"/>
-    <SolidColorBrush x:Key="Ink" Color="#EDEBF5"/>
+    <SolidColorBrush x:Key="Ground" Color="#0D0C14"/>
+    <SolidColorBrush x:Key="Panel" Color="#161522"/>
+    <SolidColorBrush x:Key="Raised" Color="#232136"/>
+    <SolidColorBrush x:Key="RaisedHover" Color="#322F4A"/>
+    <SolidColorBrush x:Key="Line" Color="#2B2940"/>
+    <SolidColorBrush x:Key="Ink" Color="#F1EFF9"/>
     <SolidColorBrush x:Key="Muted" Color="#A5A1BA"/>
     <SolidColorBrush x:Key="Payload" Color="#1FA99B"/>
     <SolidColorBrush x:Key="Carrier" Color="#A384F0"/>
     <SolidColorBrush x:Key="Warning" Color="#E8A33D"/>
     <SolidColorBrush x:Key="Critical" Color="#F0645C"/>
+    <SolidColorBrush x:Key="PanelEdge" Color="#242236"/>
+    <!-- Tüyün yansıması: yalnızca ana düğmede ve etkin aşamada -->
+    <LinearGradientBrush x:Key="Feather" StartPoint="0%,0%" EndPoint="100%,100%">
+      <GradientStop Offset="0" Color="#3FD9C8"/><GradientStop Offset="0.45" Color="#7DB7E8"/><GradientStop Offset="1" Color="#B99CFF"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="KeyFace" StartPoint="0%,0%" EndPoint="0%,100%">
+      <GradientStop Offset="0" Color="#2C2A42"/><GradientStop Offset="1" Color="#201E31"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="KeyEdge" StartPoint="0%,0%" EndPoint="0%,100%">
+      <GradientStop Offset="0" Color="#4B4769"/><GradientStop Offset="1" Color="#2B2940"/>
+    </LinearGradientBrush>
+
+    <!-- Kaydırıcı -->
+    <SolidColorBrush x:Key="SliderTrackFill" Color="#2B2940"/><SolidColorBrush x:Key="SliderTrackFillPointerOver" Color="#3A3755"/>
+    <SolidColorBrush x:Key="SliderTrackFillPressed" Color="#3A3755"/>
+    <SolidColorBrush x:Key="SliderTrackValueFill" Color="#E8A33D"/><SolidColorBrush x:Key="SliderTrackValueFillPointerOver" Color="#F2B65C"/>
+    <SolidColorBrush x:Key="SliderTrackValueFillPressed" Color="#F2B65C"/>
+    <SolidColorBrush x:Key="SliderThumbBackground" Color="#F1EFF9"/><SolidColorBrush x:Key="SliderThumbBackgroundPointerOver" Color="White"/>
+    <SolidColorBrush x:Key="SliderThumbBackgroundPressed" Color="White"/>
+    <x:Double x:Key="SliderHorizontalThumbWidth">16</x:Double><x:Double x:Key="SliderHorizontalThumbHeight">16</x:Double>
+
+    <!-- Simgeler: 24 birimlik ızgarada çizgi -->
+    <StreamGeometry x:Key="IconPlay">M8,5 L19,12 L8,19 Z</StreamGeometry>
+    <StreamGeometry x:Key="IconStop">M7,7 H17 V17 H7 Z</StreamGeometry>
+    <StreamGeometry x:Key="IconPause">M9,6 V18 M15,6 V18</StreamGeometry>
+    <StreamGeometry x:Key="IconRefresh">M20,11 A8,8 0 1 0 18,17 M20,5 V11 H14</StreamGeometry>
+    <StreamGeometry x:Key="IconFolder">M3,7 V18 H21 V8 H12 L10,5 H3 Z</StreamGeometry>
+    <StreamGeometry x:Key="IconTable">M4,5 H20 V19 H4 Z M4,10 H20 M10,10 V19</StreamGeometry>
+    <StreamGeometry x:Key="IconLock">M6,11 H18 V20 H6 Z M8.5,11 V8 A3.5,3.5 0 0 1 15.5,8 V11</StreamGeometry>
+    <StreamGeometry x:Key="IconSeparate">M12,3 V10 M8.5,6.5 L12,3 L15.5,6.5 M6,14 H18 V20 H6 Z</StreamGeometry>
+    <StreamGeometry x:Key="IconRotor">M12,12 C9,5 13,3 14,5 C15,8 13,10 12,12 C19,9 21,13 19,14 C16,15 14,13 12,12 C15,19 11,21 10,19 C9,16 11,14 12,12 C5,15 3,11 5,10 C8,9 10,11 12,12 Z</StreamGeometry>
+    <StreamGeometry x:Key="IconPower">M12,4 V12 M7.5,6.8 A7,7 0 1 0 16.5,6.8</StreamGeometry>
+    <StreamGeometry x:Key="IconSend">M4,12 L20,4 L15,20 L11.5,13 Z</StreamGeometry>
+    <StreamGeometry x:Key="IconTarget">M12,3 V7 M12,17 V21 M3,12 H7 M17,12 H21 M17,12 A5,5 0 1 1 7,12 A5,5 0 1 1 17,12</StreamGeometry>
+    <StreamGeometry x:Key="IconPlus">M12,5 V19 M5,12 H19</StreamGeometry>
+    <StreamGeometry x:Key="IconMinus">M5,12 H19</StreamGeometry>
+    <StreamGeometry x:Key="IconClose">M6,6 L18,18 M18,6 L6,18</StreamGeometry>
   </Application.Resources>
   <Application.Styles>
     <FluentTheme>
       <FluentTheme.Palettes>
-        <ColorPaletteResources x:Key="Dark" Accent="#A5A1BA" RegionColor="#1C1B27" ErrorText="#F0645C"/>
+        <ColorPaletteResources x:Key="Dark" Accent="#A5A1BA" RegionColor="#161522" ErrorText="#F0645C"/>
       </FluentTheme.Palettes>
     </FluentTheme>
     <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml"/>

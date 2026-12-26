@@ -6,70 +6,146 @@
     <Setter Property="Background" Value="{StaticResource Ground}"/>
   </Style>
   <Style Selector="TextBlock.muted"><Setter Property="Foreground" Value="{StaticResource Muted}"/></Style>
-  <Style Selector="TextBlock.title"><Setter Property="FontSize" Value="14"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
-  <Style Selector="TextBlock.value"><Setter Property="FontSize" Value="17"/><Setter Property="FontWeight" Value="Medium"/><Setter Property="FontFeatures" Value="tnum"/></Style>
-  <Style Selector="Border.panel"><Setter Property="Background" Value="{StaticResource Panel}"/></Style>
+  <Style Selector="TextBlock.title"><Setter Property="FontSize" Value="15"/><Setter Property="FontWeight" Value="Medium"/></Style>
+  <Style Selector="TextBlock.value"><Setter Property="FontSize" Value="18"/><Setter Property="FontWeight" Value="Medium"/><Setter Property="FontFeatures" Value="tnum"/></Style>
+  <Style Selector="Border.panel">
+    <Setter Property="Background" Value="{StaticResource Panel}"/><Setter Property="CornerRadius" Value="10"/>
+    <Setter Property="BorderBrush" Value="{StaticResource PanelEdge}"/><Setter Property="BorderThickness" Value="1"/>
+  </Style>
 
-  <Style Selector="Button">
-    <Setter Property="Background" Value="{StaticResource Raised}"/>
+  <!-- Simge, bulunduğu düğmenin yazı rengini alır. -->
+  <Style Selector="Path.icon">
+    <Setter Property="Width" Value="24"/><Setter Property="Height" Value="24"/><Setter Property="Stretch" Value="None"/>
+    <Setter Property="Margin" Value="-3"/><Setter Property="RenderTransform" Value="scale(0.78)"/>
+    <Setter Property="Stroke" Value="{Binding $self.(TextElement.Foreground)}"/><Setter Property="StrokeThickness" Value="2"/>
+    <Setter Property="StrokeLineCap" Value="Round"/><Setter Property="StrokeJoin" Value="Round"/><Setter Property="VerticalAlignment" Value="Center"/>
+  </Style>
+  <Style Selector="Path.icon.small"><Setter Property="RenderTransform" Value="scale(0.68)"/></Style>
+
+  <!-- Düğmeler: üstten ışık alan konsol tuşları -->
+  <Style Selector="Button, ToggleButton">
+    <Setter Property="Background" Value="{StaticResource KeyFace}"/>
+    <Setter Property="BorderBrush" Value="{StaticResource KeyEdge}"/>
+    <Setter Property="BorderThickness" Value="1"/>
     <Setter Property="Foreground" Value="{StaticResource Ink}"/>
-    <Setter Property="CornerRadius" Value="3"/>
-    <Setter Property="Padding" Value="12,6"/>
-    <Setter Property="MinHeight" Value="32"/>
+    <Setter Property="CornerRadius" Value="8"/>
+    <Setter Property="Padding" Value="14,6"/>
+    <Setter Property="MinHeight" Value="36"/>
+    <Setter Property="FontWeight" Value="Medium"/>
     <Setter Property="HorizontalContentAlignment" Value="Center"/>
     <Setter Property="VerticalContentAlignment" Value="Center"/>
+    <Setter Property="RenderTransform" Value="scale(1)"/>
+    <Setter Property="Transitions"><Transitions><TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.09"/></Transitions></Setter>
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel>
+          <Border Name="Face" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                  CornerRadius="{TemplateBinding CornerRadius}" BoxShadow="0 2 5 0 #50000000"/>
+          <Border Name="Sheen" CornerRadius="{TemplateBinding CornerRadius}" Opacity="0">
+            <Border.Background>
+              <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%"><GradientStop Offset="0" Color="#30FFFFFF"/><GradientStop Offset="1" Color="#10FFFFFF"/></LinearGradientBrush>
+            </Border.Background>
+            <Border.Transitions><Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.14"/></Transitions></Border.Transitions>
+          </Border>
+          <ContentPresenter Name="Label" Background="Transparent" Foreground="{TemplateBinding Foreground}" Padding="{TemplateBinding Padding}"
+                            Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" RecognizesAccessKey="True"
+                            HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"/>
+        </Panel>
+      </ControlTemplate>
+    </Setter>
   </Style>
-  <Style Selector="Button:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="{StaticResource RaisedHover}"/>
-    <Setter Property="Foreground" Value="{StaticResource Ink}"/>
-  </Style>
-  <Style Selector="Button:disabled /template/ ContentPresenter">
-    <Setter Property="Background" Value="{StaticResource Raised}"/>
-    <Setter Property="Foreground" Value="{StaticResource Muted}"/>
-    <Setter Property="Opacity" Value="0.55"/>
-  </Style>
+  <Style Selector="Button:pointerover /template/ Border#Sheen, ToggleButton:pointerover /template/ Border#Sheen"><Setter Property="Opacity" Value="1"/></Style>
+  <Style Selector="Button:pressed, ToggleButton:pressed"><Setter Property="RenderTransform" Value="scale(0.97)"/></Style>
+  <Style Selector="Button:pressed /template/ Border#Sheen, ToggleButton:pressed /template/ Border#Sheen"><Setter Property="Opacity" Value="0.35"/></Style>
+  <Style Selector="Button:pressed /template/ Border#Face, ToggleButton:pressed /template/ Border#Face"><Setter Property="BoxShadow" Value="0 0 0 0 Transparent"/></Style>
+  <Style Selector="Button:focus-visible /template/ Border#Face, ToggleButton:focus-visible /template/ Border#Face"><Setter Property="BorderBrush" Value="{StaticResource Ink}"/></Style>
+  <Style Selector="Button:disabled, ToggleButton:disabled"><Setter Property="Opacity" Value="0.42"/></Style>
+
+  <!-- Ana düğme: başlatırken tüyün yansıması, uçuş sürerken kırmızı çerçeve -->
   <Style Selector="Button.primary">
-    <Setter Property="Background" Value="{StaticResource Ink}"/>
-    <Setter Property="Foreground" Value="{StaticResource Ground}"/>
-    <Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="Background" Value="{StaticResource Feather}"/><Setter Property="BorderBrush" Value="#70FFFFFF"/>
+    <Setter Property="Foreground" Value="{StaticResource Ground}"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="FontSize" Value="14"/>
     <Setter Property="Padding" Value="18,6"/>
   </Style>
-  <Style Selector="Button.primary:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="White"/>
-    <Setter Property="Foreground" Value="{StaticResource Ground}"/>
+  <Style Selector="Button.primary /template/ Border#Face"><Setter Property="BoxShadow" Value="0 0 18 0 #507DB7E8"/></Style>
+  <Style Selector="Button.primary:pointerover /template/ Border#Face"><Setter Property="BoxShadow" Value="0 0 26 2 #807DB7E8"/></Style>
+  <Style Selector="Button.primary.live"><Setter Property="Background" Value="#33191F"/><Setter Property="BorderBrush" Value="{StaticResource Critical}"/><Setter Property="Foreground" Value="#FFB3AD"/></Style>
+  <Style Selector="Button.primary.live /template/ Border#Face, Button.primary.live:pointerover /template/ Border#Face"><Setter Property="BoxShadow" Value="0 2 5 0 #50000000"/></Style>
+
+  <Style Selector="Button.tool, ToggleButton.tool"><Setter Property="MinHeight" Value="32"/><Setter Property="MinWidth" Value="32"/><Setter Property="Padding" Value="7,4"/></Style>
+  <Style Selector="Button.compact"><Setter Property="MinHeight" Value="30"/><Setter Property="Padding" Value="12,3"/></Style>
+  <!-- Komut tuşu: yazının solunda simgesi vardır. Uçuşu geri dönülmez değiştirenlerin simgesi kehribardır. -->
+  <Style Selector="Button.command"><Setter Property="MinHeight" Value="42"/><Setter Property="HorizontalAlignment" Value="Stretch"/><Setter Property="Padding" Value="10,6"/></Style>
+  <Style Selector="Button.caution Path.icon"><Setter Property="Stroke" Value="{StaticResource Warning}"/></Style>
+  <Style Selector="Button.caution:pointerover /template/ Border#Face"><Setter Property="BorderBrush" Value="{StaticResource Warning}"/></Style>
+
+  <Style Selector="ToggleButton:checked"><Setter Property="Background" Value="#17403F"/><Setter Property="BorderBrush" Value="{StaticResource Payload}"/><Setter Property="Foreground" Value="#A9F0E6"/></Style>
+  <Style Selector="ToggleButton.fault"><Setter Property="Foreground" Value="{StaticResource Muted}"/><Setter Property="Padding" Value="10,5"/><Setter Property="HorizontalAlignment" Value="Stretch"/></Style>
+  <Style Selector="ToggleButton.fault:checked"><Setter Property="Background" Value="#3B2C17"/><Setter Property="BorderBrush" Value="{StaticResource Warning}"/><Setter Property="Foreground" Value="#FFD79A"/></Style>
+  <Style Selector="ToggleButton.fault Ellipse"><Setter Property="Width" Value="7"/><Setter Property="Height" Value="7"/><Setter Property="Fill" Value="#4B4769"/></Style>
+  <Style Selector="ToggleButton.fault:checked Ellipse"><Setter Property="Fill" Value="{StaticResource Warning}"/></Style>
+
+  <!-- Bölmeli seçici -->
+  <Style Selector="ListBox.segments">
+    <Setter Property="Background" Value="{StaticResource Ground}"/><Setter Property="BorderBrush" Value="{StaticResource Line}"/><Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="CornerRadius" Value="8"/><Setter Property="Padding" Value="2"/><Setter Property="Height" Value="36"/>
+    <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/><Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled"/>
+    <Setter Property="ItemsPanel"><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="2"/></ItemsPanelTemplate></Setter>
   </Style>
-  <Style Selector="ToggleButton">
-    <Setter Property="CornerRadius" Value="3"/><Setter Property="MinHeight" Value="32"/><Setter Property="Padding" Value="12,6"/>
+  <Style Selector="ListBox.segments:disabled"><Setter Property="Opacity" Value="0.55"/></Style>
+  <Style Selector="ListBox.segments ListBoxItem">
+    <Setter Property="Padding" Value="12,0"/><Setter Property="MinHeight" Value="30"/><Setter Property="CornerRadius" Value="6"/>
+    <Setter Property="VerticalContentAlignment" Value="Center"/><Setter Property="HorizontalContentAlignment" Value="Center"/>
+    <Setter Property="FontWeight" Value="Medium"/><Setter Property="FontFeatures" Value="tnum"/>
   </Style>
-  <Style Selector="ToggleButton:checked /template/ ContentPresenter, ToggleButton:checked:pointerover /template/ ContentPresenter">
-    <Setter Property="Background" Value="#4A4762"/><Setter Property="Foreground" Value="{StaticResource Ink}"/>
+  <Style Selector="ListBox.segments.narrow ListBoxItem"><Setter Property="Padding" Value="9,0"/></Style>
+  <Style Selector="ListBox.segments ListBoxItem /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Foreground" Value="{StaticResource Muted}"/><Setter Property="Background" Value="Transparent"/></Style>
+  <Style Selector="ListBox.segments ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Foreground" Value="{StaticResource Ink}"/></Style>
+  <Style Selector="ListBox.segments ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter, ListBox.segments ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter, ListBox.segments ListBoxItem:selected:focus /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="#3A3655"/><Setter Property="Foreground" Value="{StaticResource Ink}"/>
   </Style>
+
   <Style Selector="ComboBox">
-    <Setter Property="CornerRadius" Value="3"/><Setter Property="MinHeight" Value="32"/>
-    <Setter Property="Background" Value="{StaticResource Raised}"/><Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+    <Setter Property="CornerRadius" Value="8"/><Setter Property="MinHeight" Value="36"/>
+    <Setter Property="Background" Value="{StaticResource KeyFace}"/><Setter Property="BorderBrush" Value="{StaticResource KeyEdge}"/>
   </Style>
   <Style Selector="ComboBox:disabled /template/ Border#Background">
     <Setter Property="Background" Value="{StaticResource Panel}"/><Setter Property="BorderBrush" Value="{StaticResource Line}"/>
   </Style>
-  <Style Selector="ToolTip"><Setter Property="FontFamily" Value="{StaticResource AppFont}"/></Style>
+  <Style Selector="ToolTip"><Setter Property="FontFamily" Value="{StaticResource AppFont}"/><Setter Property="CornerRadius" Value="6"/><Setter Property="Background" Value="{StaticResource Raised}"/></Style>
+
+  <!-- Bağlantı göstergesi -->
+  <Style Selector="Border.link">
+    <Setter Property="CornerRadius" Value="18"/><Setter Property="Padding" Value="13,0,15,0"/><Setter Property="Height" Value="36"/>
+    <Setter Property="Background" Value="{StaticResource Ground}"/><Setter Property="BorderBrush" Value="{StaticResource Line}"/><Setter Property="BorderThickness" Value="1"/>
+  </Style>
+  <Style Selector="Border.link Ellipse"><Setter Property="Width" Value="9"/><Setter Property="Height" Value="9"/><Setter Property="Fill" Value="#5C5878"/></Style>
+  <Style Selector="Border.link.live Ellipse"><Setter Property="Fill" Value="{StaticResource Payload}"/></Style>
+  <Style Selector="Border.link.problem"><Setter Property="BorderBrush" Value="{StaticResource Critical}"/><Setter Property="Background" Value="#33191F"/></Style>
+  <Style Selector="Border.link.problem Ellipse"><Setter Property="Fill" Value="{StaticResource Critical}"/></Style>
 
   <!-- Aşama şeridi -->
-  <Style Selector="Border.phase"><Setter Property="Padding" Value="0,0,0,8"/><Setter Property="Margin" Value="0,0,6,0"/>
-    <Setter Property="BorderThickness" Value="0,0,0,3"/><Setter Property="BorderBrush" Value="{StaticResource Line}"/></Style>
-  <Style Selector="Border.phase TextBlock"><Setter Property="Foreground" Value="{StaticResource Muted}"/></Style>
-  <Style Selector="Border.phase.done"><Setter Property="BorderBrush" Value="{StaticResource Muted}"/></Style>
-  <Style Selector="Border.phase.active"><Setter Property="BorderBrush" Value="{StaticResource Ink}"/></Style>
-  <Style Selector="Border.phase.active TextBlock"><Setter Property="Foreground" Value="{StaticResource Ink}"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+  <Style Selector="Grid.phase Ellipse.node"><Setter Property="Width" Value="11"/><Setter Property="Height" Value="11"/><Setter Property="StrokeThickness" Value="2"/>
+    <Setter Property="Stroke" Value="#4B4769"/><Setter Property="Fill" Value="{StaticResource Panel}"/></Style>
+  <Style Selector="Grid.phase Rectangle.rail"><Setter Property="Height" Value="2"/><Setter Property="Fill" Value="{StaticResource Line}"/></Style>
+  <Style Selector="Grid.phase TextBlock"><Setter Property="Foreground" Value="{StaticResource Muted}"/><Setter Property="FontSize" Value="13"/></Style>
+  <Style Selector="Grid.phase.done Ellipse.node"><Setter Property="Fill" Value="{StaticResource Muted}"/><Setter Property="Stroke" Value="{StaticResource Muted}"/></Style>
+  <Style Selector="Grid.phase.done Rectangle.rail"><Setter Property="Fill" Value="#6D6890"/></Style>
+  <Style Selector="Grid.phase.active Ellipse.node"><Setter Property="Fill" Value="{StaticResource Feather}"/><Setter Property="Stroke" Value="{StaticResource Ink}"/></Style>
+  <Style Selector="Grid.phase.active Rectangle.rail"><Setter Property="Fill" Value="{StaticResource Feather}"/></Style>
+  <Style Selector="Grid.phase.active TextBlock"><Setter Property="Foreground" Value="{StaticResource Ink}"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+  <Style Selector="ItemsControl.phases ContentPresenter:nth-last-child(1) Rectangle.rail"><Setter Property="IsVisible" Value="False"/></Style>
 
   <Style Selector="TabItem">
-    <Setter Property="FontSize" Value="14"/><Setter Property="FontWeight" Value="SemiBold"/>
-    <Setter Property="MinHeight" Value="34"/><Setter Property="Padding" Value="12,4"/>
+    <Setter Property="FontSize" Value="14"/><Setter Property="FontWeight" Value="Medium"/>
+    <Setter Property="MinHeight" Value="40"/><Setter Property="Padding" Value="14,4"/>
   </Style>
   <Style Selector="DataGrid">
     <Setter Property="Background" Value="Transparent"/><Setter Property="FontSize" Value="12"/>
-    <Setter Property="RowHeight" Value="25"/><Setter Property="FontFeatures" Value="tnum"/>
+    <Setter Property="RowHeight" Value="26"/><Setter Property="FontFeatures" Value="tnum"/>
   </Style>
   <Style Selector="DataGridColumnHeader"><Setter Property="FontSize" Value="12"/><Setter Property="MinHeight" Value="28"/>
-    <Setter Property="Foreground" Value="{StaticResource Muted}"/><Setter Property="Background" Value="{StaticResource Panel}"/></Style>
-  <Style Selector="DataGridCell"><Setter Property="FontSize" Value="12"/><Setter Property="MinHeight" Value="25"/></Style>
+    <Setter Property="Foreground" Value="{StaticResource Muted}"/><Setter Property="Background" Value="{StaticResource Panel}"/>
+    <Setter Property="SeparatorBrush" Value="Transparent"/></Style>
+  <Style Selector="DataGridCell"><Setter Property="FontSize" Value="12"/><Setter Property="MinHeight" Value="26"/></Style>
 </Styles>
