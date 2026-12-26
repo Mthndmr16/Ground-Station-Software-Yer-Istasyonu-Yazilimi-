@@ -97,6 +97,19 @@ public sealed class MissionViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task Both_packets_that_confirm_an_outage_reach_the_table()
+    {
+        var path = Path.Combine(_dir, "kayit.csv");
+        File.WriteAllLines(path, new[] { 1, 2, 20, 21 }.Select(no => TelemetryTests.Line(no)));
+        _mission.SourceIndex = (int)SourceKind.Replay;
+        _mission.LoadReplay(path);
+        _mission.ToggleConnection();
+        await Until(() => !_mission.IsConnected);
+        Assert.Equal([21, 20, 2, 1], _mission.Rows.Select(r => r.PacketNo));
+        Assert.Equal(17, _mission.Lost);
+    }
+
+    [Fact]
     public void Unreadable_replay_keeps_a_message_instead_of_crashing()
     {
         _mission.LoadReplay(Path.Combine(_dir, "yok.csv"));
