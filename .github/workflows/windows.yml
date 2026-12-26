@@ -27,3 +27,13 @@ jobs:
           path: |
             publish/Huginn.exe
             ekran.png
+  # Seri port testleri sanal port (pty) ister; o da yalnızca Linux'ta kurulur.
+  serial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet test
