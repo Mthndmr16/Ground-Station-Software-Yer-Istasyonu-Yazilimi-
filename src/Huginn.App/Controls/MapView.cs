@@ -160,16 +160,18 @@ public sealed class MapView : Control
             }
             if (started) path.EndFigure(false);
         }
+        g.DrawGeometry(null, new Pen(new SolidColorBrush(((ISolidColorBrush)brush).Color, 0.18), 9, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round), geometry);
         g.DrawGeometry(null, new Pen(brush, 2.5, lineJoin: PenLineJoin.Round), geometry);
     }
 
     static void Marker(DrawingContext g, Point at, IBrush brush, string label)
     {
-        g.DrawEllipse(brush, new Pen(Palette.Ink, 2), at, 7, 7);
+        g.DrawEllipse(new SolidColorBrush(((ISolidColorBrush)brush).Color, 0.25), null, at, 15, 15);
+        g.DrawEllipse(brush, new Pen(Palette.Ink, 2), at, 6.5, 6.5);
         if (label.Length == 0) return;
         var text = Palette.Text(label, 12, Palette.Ink, FontWeight.Medium);
-        var box = new Rect(at.X + 12, at.Y - text.Height / 2 - 2, text.Width + 12, text.Height + 4);
-        g.DrawRectangle(new ImmutableSolidColorBrush(Palette.GroundColor, 0.85), null, box, 3, 3);
+        var box = new Rect(at.X + 18, at.Y - text.Height / 2 - 2, text.Width + 12, text.Height + 4);
+        g.DrawRectangle(new ImmutableSolidColorBrush(Palette.GroundColor, 0.85), null, box, 6, 6);
         g.DrawText(text, new Point(box.X + 6, box.Y + 2));
     }
 
@@ -183,6 +185,7 @@ public sealed class MapView : Control
         var width = meters / metersPerPixel;
         var y = size.Height - 10;
         var pen = new ImmutablePen(Palette.Ink, 1.5);
+        g.DrawRectangle(new ImmutableSolidColorBrush(Palette.GroundColor, 0.75), null, new Rect(4, y - 20, width + 12, 25), 6, 6);
         g.DrawLine(pen, new Point(10, y), new Point(10 + width, y));
         g.DrawLine(pen, new Point(10, y - 4), new Point(10, y));
         g.DrawLine(pen, new Point(10 + width, y - 4), new Point(10 + width, y));
